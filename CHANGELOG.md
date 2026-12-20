@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 1.2.2 (2026-12-20)
+- Correctif `5_accelerer_reseau_vm.bat` : lancé par double-clic (sans argument), la demande des droits administrateur échouait en silence (argument vide refusé par PowerShell) et rien ne se passait. Les deux cas (normal et « annuler ») ont maintenant leur propre chemin.
+
 ## 1.2.1 (2026-12-20)
 - Nouveau `5_accelerer_reseau_vm.bat` : désactive le « Software RSC » du commutateur de la VM (cause connue de téléchargements lents dans Hyper-V), sans toucher aux cartes du PC ni couper le réseau. Mesure le débit vers la VM avant/après dans `outils/reglage_reseau.log`. Réversible : `5_accelerer_reseau_vm.bat annuler`.
 - Trace corrigée dans l'installeur : « VM branchée sur 'Default Switch' (au lieu de '…') » affiche maintenant le bon ancien commutateur.
