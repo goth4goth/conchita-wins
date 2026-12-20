@@ -20,7 +20,7 @@
 - Événements : `dreame_vacuum_task_status` (`completed: true` = vraie fin de cycle, avec `cleaned_area` en m² et `cleaning_time` en min ; `completed: false` = départ), `dreame_vacuum_error` (`error`, `code`), `dreame_vacuum_warning`, `dreame_vacuum_information`, `dreame_vacuum_consumable`, `dreame_vacuum_low_water`, `dreame_vacuum_drainage_status`. Tous portent `entity_id`.
 - `sensor.<nom>_auto_empty_status` : `idle` / `active` / `not_performed` / `returning`.
 - Le retour à la base pour laver les serpillières en cours de cycle ne déclenche PAS `completed: true` : ne pas se baser sur l'état `docked`.
-- Réseau de la VM : **jamais** de commutateur externe sur le Wi-Fi (ralentissait tout le PC, régression 1.1.2). Câble Ethernet branché + autre connexion du PC : commutateur `HA Câble` avec `AllowManagementOS $false` (réservé à HA). Sinon Default Switch (NAT, mesuré à 0,5 Mbit/s vers la VM : lent mais suffisant hors installation). Tâche planifiée au démarrage qui refait ce choix.
+- Réseau de la VM : **jamais** de commutateur externe sur le Wi-Fi (ralentissait tout le PC, régression 1.1.2). Câble Ethernet branché + autre connexion du PC : commutateur `HA Câble` avec `AllowManagementOS $false` (réservé à HA). Sinon Default Switch (NAT, mesuré à 0,5 Mbit/s vers la VM : lent mais suffisant hors installation). Tâche planifiée au démarrage puis toutes les 2 min qui refait ce choix (repli quand le câble est débranché à chaud, régression 1.3.0).
 - Format MP3 Alexa : mono, 24000 Hz, 48 kbit/s, < 240 s, URL publique HTTPS, max 5 `<audio>` par annonce.
 
 ## Ajouter un son

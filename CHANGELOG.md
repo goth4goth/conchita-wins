@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 1.3.1 (2026-12-20)
+- **Correctif de régression (1.3.0)** : câble débranché pendant que le PC tourne, Home Assistant restait sur le câble sans réseau jusqu'au prochain démarrage. La tâche « Conchita - réseau Home Assistant » vérifie maintenant aussi **toutes les 2 minutes** : câble débranché => repli sur le Default Switch (Wi-Fi du PC), câble rebranché => retour sur le câble. Effet maximal : 2 min sans réseau pour Home Assistant.
+- La vérification est silencieuse : `outils/reseau_auto.log` n'est écrit que lors d'un changement ou d'une erreur.
+
 ## 1.3.0 (2026-12-20)
 - **Réseau par câble** : si un câble Ethernet avec Internet est branché ET que le PC a une autre connexion (Wi-Fi), l'installeur crée le commutateur `HA Câble` **réservé à Home Assistant** (`AllowManagementOS = $false` : le PC n'utilise pas ce câble et garde son Wi-Fi intact). Pleine vitesse (le Default Switch plafonnait à 0,5 Mbit/s mesuré), et Home Assistant devient joignable depuis le téléphone.
 - Sinon (pas de câble, ou câble = seule connexion du PC) : Default Switch comme en 1.2.0. **Jamais** de commutateur externe sur le Wi-Fi.

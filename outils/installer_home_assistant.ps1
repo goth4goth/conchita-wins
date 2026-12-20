@@ -8,8 +8,9 @@
         réservé à Home Assistant (pleine vitesse, joignable du téléphone ; le PC n'utilise pas ce câble) ;
       * sinon : 'Default Switch' d'Hyper-V (NAT), la connexion du PC n'est pas touchée.
     JAMAIS de commutateur externe sur le Wi-Fi (ralentissait tout le PC en 1.1.2).
-  - Tâche planifiée « Conchita - réseau Home Assistant » au démarrage de Windows : refait ce choix
-    (câble débranché => repli automatique sur le Default Switch). Journal : outils\reseau_auto.log
+  - Tâche planifiée « Conchita - réseau Home Assistant » au démarrage de Windows puis toutes les 2 min :
+    câble débranché => repli automatique sur le Default Switch (Wi-Fi du PC), câble rebranché => retour
+    sur le câble. N'écrit dans outils\reseau_auto.log que lorsqu'elle change quelque chose.
   - Démarrage automatique avec Windows
   Relançable sans risque : si la VM existe déjà, rien n'est recréé ; le script vérifie le réseau,
   retire l'ancien commutateur 'HA Externe' (v1.1.2, ralentissait le Wi-Fi), puis attend Home Assistant.
@@ -27,7 +28,8 @@ $NomCable = 'HA Câble'
 $NomTache = 'Conchita - réseau Home Assistant'
 $NomHA    = 'homeassistant.mshome.net'   # nom stable fourni par le Default Switch
 $Dossier  = Join-Path $env:SystemDrive 'HomeAssistantVM'
-Start-Transcript -Path $Journal -Append | Out-Null
+$script:Transcription = $false
+function Demarrer-Journal { Start-Transcript -Path $Journal -Append | Out-Null; $script:Transcription = $true }
 
 function Etape($t) { Write-Host "`n=== $t ===" -ForegroundColor Yellow }
 function Ok($t)    { Write-Host "  OK  $t" -ForegroundColor Green }
@@ -168,15 +170,38 @@ function Preparer-Reseau-Auto {
     return Preparer-Reseau-NAT
 }
 
-# Tâche planifiée au démarrage de Windows : refait le choix du réseau (repli si câble débranché).
+# Faut-il changer le réseau de la VM ? (vérification rapide et silencieuse, pour la tâche toutes les 2 min)
+function Reseau-A-Changer {
+    $na  = Get-VMNetworkAdapter -VMName $NomVM | Select-Object -First 1
+    $swC = Get-VMSwitch -Name $NomCable -ErrorAction SilentlyContinue
+    $cableUp = $false
+    if ($swC) { $a = Get-NetAdapter -InterfaceDescription $swC.NetAdapterInterfaceDescription -ErrorAction SilentlyContinue; $cableUp = [bool]($a -and $a.Status -eq 'Up') }
+    if ($na.SwitchName -eq $NomCable) { return (-not $cableUp) }          # câble débranché => repli
+    if ($na.SwitchName -eq $NomNAT) {
+        if ($swC) { return $cableUp }                                        # câble rebranché => retour
+        $internet = Cartes-Internet
+        $cable  = $internet | Where-Object { Est-Cable $_ } | Select-Object -First 1
+        $autres = @($internet | Where-Object { $_.InterfaceDescription -notmatch 'Hyper-V' -and -not (Est-Cable $_) })
+        return [bool]($cable -and $autres.Count -gt 0)                       # nouveau câble branché
+    }
+    return $true                                                             # autre commutateur : on normalise
+}
+
+# Tâche planifiée : au démarrage de Windows puis toutes les 2 min, refait le choix du réseau si besoin.
 function Installer-Tache-Reseau {
     $ps = Join-Path $PSScriptRoot 'installer_home_assistant.ps1'
     $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$ps`" -ReseauSeulement"
-    $trig = New-ScheduledTaskTrigger -AtStartup
-    $trig.Delay = 'PT2M'
+    $rep = (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 2)).Repetition
+    $t1 = New-ScheduledTaskTrigger -AtStartup
+    $t1.Delay = 'PT1M'
+    $t1.Repetition = $rep
+    $t2 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1)
+    $t2.Repetition = $rep
     $princ = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -RunLevel Highest -LogonType ServiceAccount
-    Register-ScheduledTask -TaskName $NomTache -Action $action -Trigger $trig -Principal $princ -Force | Out-Null
-    Ok "Tâche « $NomTache » : au démarrage de Windows (+2 min), vérifie le réseau de la VM (journal outils\reseau_auto.log)"
+    $reg = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+    Register-ScheduledTask -TaskName $NomTache -Action $action -Trigger @($t1, $t2) -Principal $princ -Settings $reg -Force | Out-Null
+    $t = Get-ScheduledTask -TaskName $NomTache
+    Ok "Tâche « $NomTache » : au démarrage puis toutes les 2 min (état $($t.State)), journal outils\reseau_auto.log seulement en cas de changement"
 }
 
 # Retire l'ancien commutateur externe 'HA Externe' s'il ne sert plus à aucune VM (il ralentissait le Wi-Fi du PC).
@@ -245,9 +270,11 @@ function Attendre-HomeAssistant {
 
 try {
     if ($ReseauSeulement) {
-        Etape "Vérification automatique du réseau au démarrage ($(Get-Date))"
         Import-Module Hyper-V
-        if (-not (Get-VM -Name $NomVM -ErrorAction SilentlyContinue)) { Info "VM '$NomVM' absente : rien à faire"; return }
+        if (-not (Get-VM -Name $NomVM -ErrorAction SilentlyContinue)) { return }
+        if (-not (Reseau-A-Changer)) { return }          # rien à faire : aucune trace, aucun changement
+        Demarrer-Journal
+        Etape "Changement de réseau détecté ($(Get-Date))"
         $sw = Preparer-Reseau-Auto
         Brancher-VM $sw
         Retirer-Ancien-Commutateur $sw
@@ -255,6 +282,7 @@ try {
         Ok "VM sur '$($na.SwitchName)' / état $((Get-VM -Name $NomVM).State)"
         return
     }
+    Demarrer-Journal
     Etape "Informations système"
     $os = Get-CimInstance Win32_OperatingSystem
     Info "$($os.Caption) $($os.Version) / RAM libre : $([math]::Round($os.FreePhysicalMemory/1MB,1)) Go"
@@ -343,10 +371,11 @@ try {
     }
 }
 catch {
+    if (-not $script:Transcription) { Demarrer-Journal }
     Write-Host "`n  !!  ERREUR : $_" -ForegroundColor Red
     Write-Host "      Ligne $($_.InvocationInfo.ScriptLineNumber) : $($_.InvocationInfo.Line.Trim())"
     Write-Host "      Envoie outils\installation_ha.log à Claude." -ForegroundColor Red
 }
 finally {
-    Stop-Transcript | Out-Null
+    if ($script:Transcription) { Stop-Transcript | Out-Null }
 }

@@ -51,7 +51,7 @@ Ton PC a **Hyper-V** (inclus dans Windows) : pas besoin de VirtualBox.
    - il crée la machine virtuelle « Home Assistant » (2 Go, 2 processeurs) ;
    - il la règle pour **démarrer automatiquement avec Windows** ;
    - il choisit le réseau tout seul : si un **câble Ethernet** est branché (et que ton PC a aussi le Wi-Fi), le câble est réservé à Home Assistant (plus rapide, joignable depuis ton téléphone) ; sinon il utilise le **Default Switch** d'Hyper-V. Dans les deux cas, ta connexion Wi-Fi n'est pas touchée.
-   - au démarrage de Windows, une tâche refait ce choix : câble débranché, Home Assistant repasse tout seul par le Wi-Fi du PC.
+   - une tâche refait ce choix au démarrage de Windows puis toutes les 2 minutes : câble débranché, Home Assistant repasse tout seul par le Wi-Fi du PC (et revient sur le câble quand tu le rebranches).
 3. Il attend que Home Assistant réponde, puis affiche son adresse, en général `http://homeassistant.mshome.net:8123` (elle est aussi enregistrée dans `outils\home_assistant_adresse.txt`).
 4. Ouvre cette adresse, puis crée ton compte Home Assistant : pays Belgique, langue français. **Le mot de passe, c'est toi qui le choisis et le tapes.**
 
