@@ -1,0 +1,9 @@
+outils/.venv/
+outils/__pycache__/
+__pycache__/
+outils/rapport_verification.txt
+outils/demarrage_ha.log
+*.pyc
+outils/installation_ha.log
+outils/home_assistant_adresse.txt
+outils/diagnostic_ha.log

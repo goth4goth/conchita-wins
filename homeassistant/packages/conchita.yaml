@@ -1,0 +1,350 @@
+# =====================================================================
+#  CONCHITA WINS - package Home Assistant  (version 1.1.2)
+#
+#  Lit les événements de l'intégration Dreame Vacuum (Tasshack) et
+#  fait des annonces sur les Echo via Alexa Media Player.
+#  NE MODIFIE RIEN sur le robot : lecture seule.
+#
+#  Installation : copier ce fichier dans /config/packages/ (GUIDE étape 6)
+#  Réglages dans l'interface : Paramètres > Appareils > Entrées > "Conchita"
+# =====================================================================
+
+input_boolean:
+  conchita_sons:
+    name: "Conchita - sons activés"
+    icon: mdi:volume-high
+  conchita_silence_nuit:
+    name: "Conchita - silence la nuit"
+    icon: mdi:weather-night
+  conchita_annoncer_bilan:
+    name: "Conchita - annoncer surface et durée"
+    icon: mdi:chart-box
+  conchita_mouchard:
+    name: "Conchita - mouchard (traces détaillées)"
+    icon: mdi:file-search
+  conchita_erreur_cycle:
+    name: "Conchita - problème pendant le cycle (auto)"
+    icon: mdi:alert
+  conchita_mode_secours:
+    name: "Conchita - mode secours (voix Alexa, sans MP3)"
+    icon: mdi:lifebuoy
+
+input_datetime:
+  conchita_silence_debut:
+    name: "Conchita - début du silence"
+    has_date: false
+    has_time: true
+  conchita_silence_fin:
+    name: "Conchita - fin du silence"
+    has_date: false
+    has_time: true
+
+input_text:
+  conchita_url_sons:
+    name: "Conchita - adresse des sons (GitHub Pages)"
+    icon: mdi:link
+    max: 255
+  conchita_echos_exclus:
+    name: "Conchita - Echo à exclure (mots séparés par des virgules)"
+    icon: mdi:speaker-off
+    max: 255
+
+script:
+  # -------------------------------------------------------------------
+  # Annonce centrale : TOUTES les annonces passent par ici.
+  # -------------------------------------------------------------------
+  conchita_annonce:
+    alias: "Conchita - annonce"
+    icon: mdi:bullhorn
+    mode: queued
+    max: 10
+    fields:
+      sons:
+        description: "Liste des ids de sons (ex: ['conchita_wins'])"
+        example: "['conchita_wins']"
+      texte:
+        description: "Phrase optionnelle dite par Alexa après les sons"
+        example: "Bravo Conchita"
+      forcer:
+        description: "Ignore le silence de nuit et l'interrupteur des sons"
+        example: false
+      simulation:
+        description: "N'envoie rien, écrit seulement dans le journal"
+        example: false
+    variables:
+      base: "{{ states('input_text.conchita_url_sons') | regex_replace('/+$', '') | trim }}"
+      liste_sons: "{{ sons if sons is defined and sons is list else ([sons] if sons is defined and sons else []) }}"
+      texte_propre: "{{ (texte | default('') | string) | replace('&', ' et ') | replace('<', ' ') | replace('>', ' ') | trim }}"
+      phrases_secours:
+        round_fight: "Round one. Fight!"
+        conchita_wins: "Conchita wins!"
+        flawless_victory: "Flawless victory!"
+        fatality: "Fatality!"
+        conchita_aide: "Conchita a besoin d'aide !"
+        test: "Test. Conchita est prête."
+      secours: "{{ is_state('input_boolean.conchita_mode_secours', 'on') }}"
+      ssml: >-
+        {%- if secours -%}
+        {%- for s in liste_sons[:5] -%}{{ phrases_secours.get(s, s) }} {% endfor -%}
+        {%- else -%}
+        {%- for s in liste_sons[:5] -%}<audio src='{{ base }}/{{ s }}.mp3'/>{%- endfor -%}
+        {%- endif -%}
+        {{- ' ' ~ texte_propre if texte_propre else '' -}}
+      silence_actif: >-
+        {%- set d = states('input_datetime.conchita_silence_debut') -%}
+        {%- set f = states('input_datetime.conchita_silence_fin') -%}
+        {%- set n = now().strftime('%H:%M:%S') -%}
+        {%- set actif = is_state('input_boolean.conchita_silence_nuit', 'on') and d != f and d not in ['unknown', 'unavailable'] -%}
+        {{- actif and ((d <= n and n < f) if d < f else (n >= d or n < f)) -}}
+      exclus: >-
+        {{- states('input_text.conchita_echos_exclus').split(',') | map('trim') | map('lower') | reject('eq', '') | list
+           if states('input_text.conchita_echos_exclus') not in ['unknown', 'unavailable'] else [] -}}
+      cibles: >-
+        {%- set ns = namespace(l=[]) -%}
+        {%- for e in integration_entities('alexa_media') if e.startswith('media_player.') and states(e) not in ['unavailable', 'unknown'] -%}
+          {%- set nom = (e ~ ' ' ~ (state_attr(e, 'friendly_name') | string)) | lower -%}
+          {%- if exclus | select('in', nom) | list | count == 0 -%}{%- set ns.l = ns.l + [e] -%}{%- endif -%}
+        {%- endfor -%}
+        {{- ns.l -}}
+      autorise: "{{ (forcer | default(false)) or (is_state('input_boolean.conchita_sons', 'on') and not silence_actif) }}"
+    sequence:
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: >-
+            ANNONCE demandée | sons={{ liste_sons }} | texte='{{ texte_propre }}' | autorisée={{ autorise }}
+            (sons_on={{ states('input_boolean.conchita_sons') }}, silence={{ silence_actif }}, forcer={{ forcer | default(false) }})
+            | cibles={{ cibles }} | exclus={{ exclus }} | base='{{ base }}' | simulation={{ simulation | default(false) }}
+            | secours={{ secours }} | ssml={{ ssml }}
+      - if:
+          - condition: template
+            value_template: "{{ not secours and (base == '' or not base.startswith('https://')) }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: conchita_config
+              title: "Conchita : adresse des sons manquante"
+              message: "Renseigne l'entrée « Conchita - adresse des sons » (GUIDE étape 6). Valeur actuelle : '{{ base }}'"
+          - stop: "URL des sons non configurée"
+      - if:
+          - condition: template
+            value_template: "{{ cibles | count == 0 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: conchita_config
+              title: "Conchita : aucun Echo trouvé"
+              message: "Alexa Media Player ne fournit aucun Echo disponible (ou tous sont exclus). Lance le script « Conchita - diagnostic »."
+          - stop: "Aucune cible Alexa"
+      - condition: template
+        value_template: "{{ autorise and not (simulation | default(false)) }}"
+      - action: notify.alexa_media
+        data:
+          message: "{{ ssml }}"
+          target: "{{ cibles }}"
+          data:
+            type: tts
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: "ANNONCE envoyée à {{ cibles | count }} Echo : {{ cibles }}"
+
+  # -------------------------------------------------------------------
+  # Diagnostic complet : écrit TOUT l'état utile dans le journal
+  # (Paramètres > Système > Journaux, chercher "conchita"), puis
+  # joue le son de test sur chaque Echo, un par un, en disant son nom.
+  # -------------------------------------------------------------------
+  conchita_diagnostic:
+    alias: "Conchita - diagnostic"
+    icon: mdi:stethoscope
+    mode: single
+    variables:
+      dreame: "{{ integration_entities('dreame_vacuum') | list }}"
+      alexa: "{{ integration_entities('alexa_media') | select('match', 'media_player\\.') | list }}"
+    sequence:
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: >-
+            DIAGNOSTIC v1.1.2 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
+            | url_sons='{{ states('input_text.conchita_url_sons') }}' | sons={{ states('input_boolean.conchita_sons') }}
+            | silence_nuit={{ states('input_boolean.conchita_silence_nuit') }} {{ states('input_datetime.conchita_silence_debut') }}->{{ states('input_datetime.conchita_silence_fin') }}
+            | bilan={{ states('input_boolean.conchita_annoncer_bilan') }} | mouchard={{ states('input_boolean.conchita_mouchard') }}
+            | erreur_cycle={{ states('input_boolean.conchita_erreur_cycle') }} | secours={{ states('input_boolean.conchita_mode_secours') }} | exclus='{{ states('input_text.conchita_echos_exclus') }}'
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: >-
+            DIAGNOSTIC Dreame : {{ dreame | count }} entités |
+            {% for e in dreame if not e.startswith('camera.') %}{{ e }}={{ states(e) }}; {% endfor %}
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: >-
+            DIAGNOSTIC Alexa : {{ alexa | count }} lecteurs |
+            {% for e in alexa %}{{ e }} ('{{ state_attr(e, 'friendly_name') }}')={{ states(e) }}; {% endfor %}
+      - action: script.conchita_annonce
+        data:
+          sons: ["test"]
+          simulation: true
+      - repeat:
+          for_each: "{{ alexa | reject('is_state', 'unavailable') | list }}"
+          sequence:
+            - action: system_log.write
+              data:
+                logger: conchita.trace
+                level: warning
+                message: "DIAGNOSTIC test son sur {{ repeat.item }}"
+            - action: notify.alexa_media
+              continue_on_error: true
+              data:
+                message: >-
+                  <audio src='{{ states('input_text.conchita_url_sons') | regex_replace('/+$', '') }}/test.mp3'/> {{ state_attr(repeat.item, 'friendly_name') }}
+                target: "{{ [repeat.item] }}"
+                data:
+                  type: tts
+            - delay: "00:00:08"
+      - action: persistent_notification.create
+        data:
+          notification_id: conchita_diagnostic
+          title: "Conchita : diagnostic terminé"
+          message: >-
+            {{ dreame | count }} entités Dreame, {{ alexa | count }} Echo trouvés.
+            Chaque Echo a dû jouer « Test. Conchita is ready. » suivi de son nom.
+            Détails : Paramètres > Système > Journaux > « Afficher les journaux bruts » ou « Télécharger », chercher « conchita ».
+
+automation:
+  # ---------------- Départ d'un nettoyage ----------------
+  - id: conchita_depart
+    alias: "Conchita - départ (Round one, Fight!)"
+    mode: single
+    triggers:
+      - trigger: event
+        event_type: dreame_vacuum_task_status
+        event_data:
+          completed: false
+    actions:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.conchita_erreur_cycle
+      - action: script.conchita_annonce
+        data:
+          sons: ["round_fight"]
+
+  # ---------------- Fin d'un nettoyage complet ----------------
+  - id: conchita_fin
+    alias: "Conchita - fin (Conchita wins!)"
+    mode: single
+    triggers:
+      - trigger: event
+        event_type: dreame_vacuum_task_status
+        event_data:
+          completed: true
+    variables:
+      surface: "{{ trigger.event.data.cleaned_area | default(none) }}"
+      duree: "{{ trigger.event.data.cleaning_time | default(none) }}"
+    actions:
+      - action: script.conchita_annonce
+        data:
+          sons: >-
+            {{ ['conchita_wins'] + ([] if is_state('input_boolean.conchita_erreur_cycle', 'on') else ['flawless_victory']) }}
+          texte: >-
+            {% if is_state('input_boolean.conchita_annoncer_bilan', 'on') and surface not in [none, '', 'None'] %}
+            {{ surface }} mètres carrés{% if duree not in [none, '', 'None'] %} en {{ duree }} minutes{% endif %}.
+            {% endif %}
+
+  # ---------------- Erreur / robot bloqué ----------------
+  - id: conchita_erreur
+    alias: "Conchita - erreur (a besoin d'aide)"
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: event
+        event_type: dreame_vacuum_error
+    actions:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.conchita_erreur_cycle
+      - action: script.conchita_annonce
+        data:
+          sons: ["conchita_aide"]
+          texte: "{{ trigger.event.data.error | default('') }}"
+      - delay: "00:02:00"   # anti-répétition
+
+  # ---------------- Avertissement : pas d'annonce, mais pas de "flawless" ----------------
+  - id: conchita_avertissement
+    alias: "Conchita - avertissement (mémorise)"
+    mode: queued
+    triggers:
+      - trigger: event
+        event_type: dreame_vacuum_warning
+    actions:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.conchita_erreur_cycle
+
+  # ---------------- Vidage du bac par la base ----------------
+  - id: conchita_fatality
+    alias: "Conchita - vidage du bac (Fatality!)"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.conchita_auto_empty_status
+        from: "active"
+        to: "idle"
+    actions:
+      - action: script.conchita_annonce
+        data:
+          sons: ["fatality"]
+
+  # ---------------- Mouchard : trace TOUT ce que fait Conchita ----------------
+  - id: conchita_mouchard
+    alias: "Conchita - mouchard (traces)"
+    mode: queued
+    max: 200
+    max_exceeded: silent
+    triggers:
+      - trigger: event
+        event_type: dreame_vacuum_task_status
+      - trigger: event
+        event_type: dreame_vacuum_error
+      - trigger: event
+        event_type: dreame_vacuum_warning
+      - trigger: event
+        event_type: dreame_vacuum_information
+      - trigger: event
+        event_type: dreame_vacuum_consumable
+      - trigger: event
+        event_type: dreame_vacuum_low_water
+      - trigger: event
+        event_type: dreame_vacuum_drainage_status
+      - trigger: event
+        event_type: state_changed
+        id: etat
+    conditions:
+      - condition: state
+        entity_id: input_boolean.conchita_mouchard
+        state: "on"
+      - condition: template
+        value_template: >-
+          {% if trigger.id != 'etat' %}true
+          {% else %}
+            {% set e = trigger.event.data.entity_id %}
+            {% set o = trigger.event.data.old_state %}
+            {% set n = trigger.event.data.new_state %}
+            {{ not e.startswith('camera.') and o is not none and n is not none and o.state != n.state
+               and e in integration_entities('dreame_vacuum') }}
+          {% endif %}
+    actions:
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: >-
+            {% if trigger.id == 'etat' %}ETAT {{ trigger.event.data.entity_id }} : '{{ trigger.event.data.old_state.state }}' -> '{{ trigger.event.data.new_state.state }}'
+            {% else %}EVENEMENT {{ trigger.event.event_type }} : {{ trigger.event.data }}{% endif %}

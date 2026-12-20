@@ -1,0 +1,24 @@
+# Historique des versions
+
+## 1.1.2 (2026-12-20)
+- Correctif réseau de `3_installer_home_assistant.bat` : le commutateur virtuel était créé sur la carte qui avait la plus petite métrique (ex. « Ethernet 2 ») même si le PC passe par le Wi-Fi, et la VM n'obtenait jamais d'adresse. Le script choisit maintenant la carte qui a réellement Internet (Wi-Fi compris) et **répare** le commutateur `HA Externe` existant s'il est sur la mauvaise carte (sans recréer la VM), puis débranche/rebranche le câble virtuel pour que la VM redemande une adresse.
+- Détection de Home Assistant plus fiable : en plus de l'IP vue par Hyper-V et de `homeassistant.local`, recherche de l'IP de la VM par son adresse MAC (table ARP).
+- Traces complètes dans `outils/installation_ha.log` : toutes les cartes réseau (état, IP, accès Internet, métrique), commutateurs, MAC de la VM, et à chaque attente l'état de la VM, son battement de cœur, l'IP Hyper-V et l'IP ARP.
+- Démarrage transparent avec Windows vérifié à chaque lancement : service Hyper-V en automatique, VM en démarrage automatique (réactivé si besoin). Rien à relancer à la main.
+- Nouveau `4_diagnostic_home_assistant.bat` (lecture seule) : état complet de la VM, réseau, disques, services d'intégration, événements Hyper-V et test du port 8123, dans `outils/diagnostic_ha.log`.
+
+## 1.1.1 (2026-12-20)
+- Correctif `3_installer_home_assistant.bat` : erreur « Image Hyper-V introuvable dans la version 18.5 ». Certaines versions de Home Assistant OS (ex. 18.5) ne visent que quelques cartes (Raspberry Pi, Yellow) et ne publient pas d'image Hyper-V. Le script choisit maintenant la plus récente version stable qui en contient une (ex. 18.4) et trace dans `outils/installation_ha.log` chaque version écartée avec ses fichiers.
+
+## 1.1.0 (2026-12-20)
+- Installation de Home Assistant OS automatisée dans **Hyper-V** (`3_installer_home_assistant.bat`) : téléchargement officiel, VM, démarrage automatique avec Windows, journal `outils/installation_ha.log`. Script relançable sans rien recréer.
+- Le guide n'exige plus VirtualBox (gardé en option).
+
+## 1.0.0 (2026-12-20)
+Première version.
+- Annonces : départ (Round one, Fight!), fin (Conchita wins! + Flawless victory! si cycle sans souci), vidage du bac (Fatality!), erreur (Conchita a besoin d'aide + raison).
+- Fin de cycle détectée par l'événement officiel `completed: true` (pas de faux « wins » pendant les lavages de serpillières).
+- Réglages : sons on/off, silence de nuit avec horaires, annonce surface/durée, exclusion d'Echo, mode secours (voix Alexa sans MP3).
+- Diagnostic complet (`script.conchita_diagnostic`), mouchard des événements et états, vérificateur de sons avec rapport.
+- Générateur de sons gratuit (edge-tts + ffmpeg intégré) au format Alexa ; hébergement GitHub Pages.
+- Tests : 19 vérifications de comportement + compilation des 34 templates + validation `check_config` Home Assistant 2026.2.

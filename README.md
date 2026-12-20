@@ -1,1 +1,45 @@
-# conchita-wins
+# CONCHITA WINS 🏆
+
+Ton robot aspirateur Dreame X40 **Conchita** se fait annoncer sur tous tes Echo, façon tournoi de combat :
+
+| Moment | Annonce |
+|---|---|
+| Début du nettoyage | « Round one… **Fight!** » |
+| Fin du nettoyage | « **CONCHITA… WINS!** » (+ « Flawless victory! » si le cycle s'est passé sans souci) |
+| Vidage du bac par la base | « **Fatality!** » |
+| Robot bloqué / erreur | « Conchita a besoin d'aide ! » + la raison |
+
+**Garanties :**
+- **Aucune modification du robot** : pas de root, pas de firmware, la garantie est intacte. Home Assistant lit seulement l'état de Conchita depuis ton compte Dreamehome.
+- **Aucune régression** : l'appli Dreamehome et toutes les fonctions du X40 restent identiques.
+- **100 % gratuit** : Home Assistant tourne sur ton PC, les sons sont hébergés sur GitHub Pages.
+- **Réversible** : tu éteins Home Assistant, et tout redevient comme avant.
+
+👉 **Installation : voir [GUIDE.md](GUIDE.md)**
+
+## Contenu
+
+```
+1_generer_sons.bat           crée les sons (voix d'annonceur, format Alexa)
+2_verifier_sons.bat          vérifie les sons en local et en ligne (rapport complet)
+3_installer_home_assistant.bat  installe Home Assistant dans Hyper-V (démarre ensuite tout seul avec Windows)
+4_diagnostic_home_assistant.bat diagnostic complet de la VM et du réseau (lecture seule)
+demarrer_home_assistant.bat  uniquement pour une installation VirtualBox (option)
+outils/sons.yaml             phrases, voix et adresse publique des sons  ← à personnaliser
+outils/generer_sons.py       générateur (edge-tts gratuit + ffmpeg intégré)
+outils/verifier_sons.py      vérificateur (HTTPS, format MP3, cohérence local/en ligne)
+docs/                        publié par GitHub Pages (sons + page d'écoute)
+homeassistant/packages/conchita.yaml   automatisations, réglages, diagnostic, mouchard
+tests/test_templates.py      tests automatiques des calculs du package
+```
+
+## Réglages dans Home Assistant (Paramètres → Entrées → « Conchita »)
+
+Sons on/off · silence de nuit avec horaires · annonce de la surface et de la durée · Echo à exclure · mouchard (traces détaillées) · mode secours (voix Alexa si les MP3 sont bloqués).
+
+## Diagnostic
+
+- `script.conchita_diagnostic` : écrit tout l'état utile dans le journal, puis fait parler chaque Echo un par un.
+- Le **mouchard** trace chaque événement et chaque changement d'état de Conchita (journal, `conchita.trace`).
+- `2_verifier_sons.bat` : contrôle complet des MP3 et écrit `outils/rapport_verification.txt`.
+- `4_diagnostic_home_assistant.bat` : état complet de la machine Home Assistant et du réseau, écrit `outils/diagnostic_ha.log`.

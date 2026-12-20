@@ -1,0 +1,45 @@
+# =====================================================================
+#  Conchita WINS - liste des sons
+#  Modifie ce fichier pour changer les phrases, puis relance
+#  1_generer_sons.bat. Les MP3 sont créés dans docs/sons/
+# =====================================================================
+
+# Adresse publique de tes sons une fois le repo publié sur GitHub Pages.
+# Remplace TON-PSEUDO par ton nom d'utilisateur GitHub.
+url_publique: "https://goth4goth.github.io/conchita-wins/sons"
+
+# Voix gratuites Microsoft (edge-tts). Liste complète : edge-tts --list-voices
+voix_defaut: "en-US-ChristopherNeural"
+
+sons:
+  # id = nom du fichier (sans .mp3), utilisé tel quel dans Home Assistant
+  - id: round_fight
+    texte: "Round one... Fight!"
+    effet: annonceur
+    quand: "Début d'un nettoyage"
+
+  - id: conchita_wins
+    texte: "Conchita... wins!"
+    effet: annonceur
+    quand: "Fin d'un nettoyage complet"
+
+  - id: flawless_victory
+    texte: "Flawless victory!"
+    effet: annonceur
+    quand: "En plus de 'wins' si aucun problème pendant le cycle"
+
+  - id: fatality
+    texte: "Fatality!"
+    effet: annonceur
+    quand: "Quand la base a vidé le bac à poussière"
+
+  - id: conchita_aide
+    texte: "Conchita a besoin d'aide !"
+    voix: "fr-FR-HenriNeural"
+    effet: annonceur
+    quand: "Erreur ou robot bloqué"
+
+  - id: test
+    texte: "Test. Conchita is ready."
+    effet: annonceur
+    quand: "Script de diagnostic"

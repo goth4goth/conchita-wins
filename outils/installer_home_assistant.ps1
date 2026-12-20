@@ -1,0 +1,244 @@
+﻿#Requires -RunAsAdministrator
+<#
+  Conchita WINS - installation de Home Assistant OS dans Hyper-V (gratuit).
+  - Télécharge l'image officielle (github.com/home-assistant/operating-system)
+  - Crée la VM "Home Assistant" (Gen 2, 2 Go, 2 CPU, Secure Boot désactivé)
+  - Réseau : commutateur 'HA Externe' sur la carte qui a VRAIMENT Internet (Wi-Fi compris)
+  - Démarrage automatique avec Windows
+  Relançable sans risque : si la VM existe déjà, rien n'est recréé ; le script vérifie le réseau,
+  le répare si la carte choisie n'a pas Internet, puis attend Home Assistant.
+  Journal complet : outils\installation_ha.log
+#>
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$Journal  = Join-Path $PSScriptRoot 'installation_ha.log'
+$Adresse  = Join-Path $PSScriptRoot 'home_assistant_adresse.txt'
+$NomVM    = 'Home Assistant'
+$NomSwitch = 'HA Externe'
+$Dossier  = Join-Path $env:SystemDrive 'HomeAssistantVM'
+Start-Transcript -Path $Journal -Append | Out-Null
+
+function Etape($t) { Write-Host "`n=== $t ===" -ForegroundColor Yellow }
+function Ok($t)    { Write-Host "  OK  $t" -ForegroundColor Green }
+function Info($t)  { Write-Host "      $t" }
+
+function Mac-Tirets($m) { if ($m -and $m -ne '000000000000') { ($m -replace '(..)(?!$)', '$1-').ToUpper() } }
+
+function Lister-Cartes {
+    Info "Cartes réseau du PC :"
+    foreach ($a in Get-NetAdapter | Sort-Object ifIndex) {
+        $ip  = @(Get-NetIPAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object { $_.IPAddress }) -join ','
+        $pr  = Get-NetConnectionProfile -InterfaceIndex $a.ifIndex -ErrorAction SilentlyContinue
+        $met = (Get-NetIPInterface -InterfaceIndex $a.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).InterfaceMetric
+        Info ("  - {0} [{1}] état={2} vitesse={3} IP={4} Internet={5} métrique={6}" -f $a.Name, $a.InterfaceDescription, $a.Status, $a.LinkSpeed, $ip, $(if ($pr) { $pr.IPv4Connectivity } else { '-' }), $met)
+    }
+    foreach ($s in Get-VMSwitch -ErrorAction SilentlyContinue) {
+        Info ("  * commutateur '{0}' type={1} carte='{2}'" -f $s.Name, $s.SwitchType, $s.NetAdapterInterfaceDescription)
+    }
+}
+
+function Cartes-Internet {
+    @(Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.IPv4Connectivity -eq 'Internet' } |
+        ForEach-Object { Get-NetAdapter -InterfaceIndex $_.InterfaceIndex -ErrorAction SilentlyContinue } | Where-Object { $_ })
+}
+
+function Hote-A-Internet($nomSwitch) {
+    $h = Get-NetAdapter -Name "vEthernet ($nomSwitch)" -ErrorAction SilentlyContinue
+    if (-not $h) { return $false }
+    return [bool](Cartes-Internet | Where-Object { $_.ifIndex -eq $h.ifIndex })
+}
+
+# Renvoie le commutateur à utiliser ; $script:ReseauChange = $true si on l'a créé ou réparé.
+function Preparer-Reseau {
+    Etape "Réseau (commutateur virtuel externe)"
+    $script:ReseauChange = $false
+    Lister-Cartes
+    $sw = Get-VMSwitch -Name $NomSwitch -ErrorAction SilentlyContinue
+    if ($sw) {
+        if (Hote-A-Internet $NomSwitch) {
+            Ok "Commutateur '$NomSwitch' relié à '$($sw.NetAdapterInterfaceDescription)' : accès Internet OK"
+            return $sw
+        }
+        Info "Commutateur '$NomSwitch' relié à '$($sw.NetAdapterInterfaceDescription)' : PAS d'accès Internet par cette carte, réparation."
+    }
+    $physiques = @(Cartes-Internet | Where-Object { $_.InterfaceDescription -notmatch 'Hyper-V' } |
+        Sort-Object { (Get-NetIPInterface -InterfaceIndex $_.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).InterfaceMetric })
+    if ($physiques.Count -eq 0) {
+        # Internet passe peut-être déjà par un autre commutateur externe (créé hors de ce script) : on le réutilise.
+        $autre = Get-VMSwitch -SwitchType External -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne $NomSwitch -and (Hote-A-Internet $_.Name) } | Select-Object -First 1
+        if ($autre) {
+            Ok "Commutateur externe existant réutilisé (accès Internet OK) : $($autre.Name)"
+            $script:ReseauChange = $true
+            return $autre
+        }
+        throw "Aucune carte réseau avec accès Internet trouvée (Wi-Fi ou câble). Vérifie que le PC a Internet, puis relance."
+    }
+    $carte = $physiques[0]
+    Info "Carte choisie (celle qui a Internet) : $($carte.Name) ($($carte.InterfaceDescription))"
+    Info "La connexion du PC va se couper quelques secondes..."
+    if ($sw) {
+        Set-VMSwitch -Name $NomSwitch -NetAdapterName $carte.Name -AllowManagementOS $true
+        Ok "Commutateur '$NomSwitch' réparé : maintenant relié à $($carte.Name)"
+    } else {
+        $sw = New-VMSwitch -Name $NomSwitch -NetAdapterName $carte.Name -AllowManagementOS $true
+        Ok "Commutateur '$NomSwitch' créé sur $($carte.Name)"
+    }
+    $script:ReseauChange = $true
+    $fin = (Get-Date).AddSeconds(90)
+    while ((Get-Date) -lt $fin -and -not (Hote-A-Internet $NomSwitch)) { Start-Sleep -Seconds 5 }
+    if (Hote-A-Internet $NomSwitch) { Ok "Le PC a retrouvé Internet par '$NomSwitch'" }
+    else { Info "Le PC n'a pas encore retrouvé Internet par '$NomSwitch' après 90 s (on continue, c'est noté)." ; Lister-Cartes }
+    return (Get-VMSwitch -Name $NomSwitch)
+}
+
+# Branche la VM sur le commutateur ; si le réseau a changé, débranche/rebranche le câble virtuel
+# pour que Home Assistant redemande une adresse (pas de redémarrage de la VM).
+function Brancher-VM($sw) {
+    $na = Get-VMNetworkAdapter -VMName $NomVM | Select-Object -First 1
+    Info "Carte de la VM : commutateur='$($na.SwitchName)' MAC=$(Mac-Tirets $na.MacAddress)"
+    if ($na.SwitchName -ne $sw.Name) {
+        Connect-VMNetworkAdapter -VMName $NomVM -SwitchName $sw.Name
+        Ok "VM branchée sur '$($sw.Name)'"
+    } elseif ($script:ReseauChange -and (Get-VM -Name $NomVM).State -eq 'Running') {
+        Disconnect-VMNetworkAdapter -VMName $NomVM
+        Start-Sleep -Seconds 3
+        Connect-VMNetworkAdapter -VMName $NomVM -SwitchName $sw.Name
+        Ok "Câble virtuel de la VM débranché/rebranché : elle va redemander une adresse"
+    }
+}
+
+# Cherche l'IP de la VM par son adresse MAC dans la table ARP (marche même si Hyper-V n'affiche pas l'IP).
+function IP-Par-ARP {
+    $mac = Mac-Tirets ((Get-VMNetworkAdapter -VMName $NomVM | Select-Object -First 1).MacAddress)
+    if (-not $mac) { return @() }
+    $sw = (Get-VMNetworkAdapter -VMName $NomVM | Select-Object -First 1).SwitchName
+    $h = Get-NetAdapter -Name "vEthernet ($sw)" -ErrorAction SilentlyContinue
+    $ipHote = if ($h) { Get-NetIPAddress -InterfaceIndex $h.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '169.254*' } | Select-Object -First 1 }
+    if ($ipHote -and $ipHote.PrefixLength -ge 24) {
+        $pref = $ipHote.IPAddress -replace '\.\d+$', ''
+        $pings = 1..254 | ForEach-Object { (New-Object System.Net.NetworkInformation.Ping).SendPingAsync("$pref.$_", 300) }
+        try { [System.Threading.Tasks.Task]::WaitAll($pings) } catch { }
+    }
+    @(Get-NetNeighbor -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.LinkLayerAddress -eq $mac -and $_.State -ne 'Unreachable' } | ForEach-Object { $_.IPAddress })
+}
+
+function Attendre-HomeAssistant {
+    Etape "Attente du démarrage de Home Assistant (jusqu'à 25 min la première fois)"
+    $fin = (Get-Date).AddMinutes(25)
+    while ((Get-Date) -lt $fin) {
+        $vm  = Get-VM -Name $NomVM
+        $ips = @((Get-VMNetworkAdapter -VMName $NomVM).IPAddresses | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' })
+        $arp = @(IP-Par-ARP)
+        $candidats = @($ips + $arp | Select-Object -Unique) + @('homeassistant.local')
+        foreach ($h in $candidats) {
+            try {
+                $r = Invoke-WebRequest -Uri "http://${h}:8123" -UseBasicParsing -TimeoutSec 5
+                if ($r.StatusCode -lt 500) {
+                    $url = "http://${h}:8123"
+                    Set-Content -Path $Adresse -Value $url -Encoding UTF8
+                    Ok "Home Assistant répond : $url  (IP Hyper-V : $($ips -join ', ') / IP ARP : $($arp -join ', '))"
+                    return $url
+                }
+            } catch { }
+        }
+        Info ("{0:HH:mm:ss} pas encore prêt | VM={1} cœur={2} | IP Hyper-V={3} | IP ARP={4}" -f (Get-Date), $vm.State, $vm.Heartbeat,
+            $(if ($ips) { $ips -join ', ' } else { 'aucune' }), $(if ($arp) { $arp -join ', ' } else { 'aucune' }))
+        Start-Sleep -Seconds 20
+    }
+    Lister-Cartes
+    Write-Host "  !!  Pas de réponse après 25 min. Lance 4_diagnostic_home_assistant.bat puis dis-le à Claude (il lira outils\installation_ha.log et outils\diagnostic_ha.log)." -ForegroundColor Red
+    return $null
+}
+
+try {
+    Etape "Informations système"
+    $os = Get-CimInstance Win32_OperatingSystem
+    Info "$($os.Caption) $($os.Version) / RAM libre : $([math]::Round($os.FreePhysicalMemory/1MB,1)) Go"
+    $disque = Get-PSDrive ($env:SystemDrive.TrimEnd(':'))
+    Info "Espace libre sur $($env:SystemDrive) : $([math]::Round($disque.Free/1GB,1)) Go"
+    if ($disque.Free -lt 40GB) { throw "Moins de 40 Go libres sur $($env:SystemDrive) : libère de la place avant de continuer." }
+
+    $hv = Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All
+    Info "Hyper-V : $($hv.State)"
+    if ($hv.State -ne 'Enabled') { throw "Hyper-V n'est pas activé. Dis-le à Claude (l'activation demande un redémarrage)." }
+    Import-Module Hyper-V
+    Ok "Hyper-V disponible"
+    $vmms = Get-Service vmms
+    if ($vmms.StartType -ne 'Automatic') { Set-Service vmms -StartupType Automatic; Ok "Service Hyper-V (vmms) mis en démarrage automatique" }
+    else { Ok "Service Hyper-V (vmms) : démarrage automatique" }
+
+    $vm = Get-VM -Name $NomVM -ErrorAction SilentlyContinue
+    if ($vm) {
+        Etape "La VM '$NomVM' existe déjà : vérification seulement (rien n'est recréé)"
+        Info "État : $($vm.State) / démarrage auto : $($vm.AutomaticStartAction)"
+        if ($vm.AutomaticStartAction -ne 'Start') {
+            Set-VM -Name $NomVM -AutomaticStartAction Start -AutomaticStartDelay 30 -AutomaticStopAction ShutDown
+            Ok "Démarrage automatique avec Windows réactivé"
+        } else { Ok "Démarrage automatique avec Windows : actif (délai $($vm.AutomaticStartDelay) s)" }
+        $sw = Preparer-Reseau
+        Brancher-VM $sw
+        if ($vm.State -ne 'Running') { Start-VM -Name $NomVM; Ok "VM démarrée" }
+        $url = Attendre-HomeAssistant
+        if ($url) { Write-Host "`nTERMINÉ. Ouvre $url dans ton navigateur (adresse aussi dans outils\home_assistant_adresse.txt)." -ForegroundColor Green }
+        return
+    }
+
+    Etape "Recherche de la dernière version officielle de Home Assistant OS"
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    # Certaines versions (ex. 18.5) ne concernent que quelques cartes (Raspberry Pi, Yellow)
+    # et ne publient PAS d'image Hyper-V : on prend la plus récente version stable qui en a une.
+    $rels = Invoke-RestMethod -Uri 'https://api.github.com/repos/home-assistant/operating-system/releases?per_page=30' -Headers @{ 'User-Agent' = 'conchita-wins' }
+    $rel = $null; $asset = $null
+    foreach ($r in $rels) {
+        if ($r.draft -or $r.prerelease) { Info "$($r.tag_name) : ignorée (préversion)"; continue }
+        $a = $r.assets | Where-Object { $_.name -match '^haos_ova-.*\.vhdx\.zip$' } | Select-Object -First 1
+        if ($a) { $rel = $r; $asset = $a; break }
+        $noms = @($r.assets | ForEach-Object { $_.name } | Select-Object -First 6) -join ', '
+        Info "$($r.tag_name) : pas d'image Hyper-V (version limitée à certaines cartes). Fichiers : $noms"
+    }
+    if (-not $asset) { throw "Aucune image Hyper-V (haos_ova-*.vhdx.zip) dans les 30 dernières versions stables de Home Assistant OS" }
+    Ok "Version $($rel.tag_name) : $($asset.name) ($([math]::Round($asset.size/1MB)) Mo)"
+
+    New-Item -ItemType Directory -Force -Path $Dossier | Out-Null
+    $zip = Join-Path $Dossier $asset.name
+    if (-not (Test-Path $zip) -or (Get-Item $zip).Length -ne $asset.size) {
+        Etape "Téléchargement (quelques minutes)"
+        try { Start-BitsTransfer -Source $asset.browser_download_url -Destination $zip -DisplayName 'Home Assistant OS' }
+        catch { Info "BITS indisponible ($_), téléchargement classique..."; Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -UseBasicParsing }
+    }
+    if ((Get-Item $zip).Length -ne $asset.size) { throw "Téléchargement incomplet ($((Get-Item $zip).Length) / $($asset.size) octets). Relance le script." }
+    Ok "Image téléchargée et taille vérifiée"
+
+    Etape "Décompression"
+    Expand-Archive -Path $zip -DestinationPath $Dossier -Force
+    $vhdx = Get-ChildItem $Dossier -Filter '*.vhdx' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    Ok "Disque : $($vhdx.FullName)"
+    Remove-Item $zip -Force
+    Resize-VHD -Path $vhdx.FullName -SizeBytes 32GB -ErrorAction SilentlyContinue
+    Ok "Disque agrandi à 32 Go (espace utilisé seulement si nécessaire)"
+
+    $sw = Preparer-Reseau
+
+    Etape "Création de la VM '$NomVM'"
+    New-VM -Name $NomVM -Generation 2 -MemoryStartupBytes 2GB -VHDPath $vhdx.FullName -SwitchName $sw.Name -Path $Dossier | Out-Null
+    Set-VMProcessor -VMName $NomVM -Count 2
+    Set-VMMemory    -VMName $NomVM -DynamicMemoryEnabled $false
+    Set-VMFirmware  -VMName $NomVM -EnableSecureBoot Off
+    Set-VM -Name $NomVM -AutomaticStartAction Start -AutomaticStartDelay 30 -AutomaticStopAction ShutDown -CheckpointType Disabled
+    Ok "VM créée : Gen 2, 2 Go, 2 CPU, Secure Boot off, démarrage automatique avec Windows"
+
+    Start-VM -Name $NomVM
+    Ok "VM démarrée"
+    $url = Attendre-HomeAssistant
+    if ($url) {
+        Write-Host "`nTERMINÉ. Ouvre $url dans ton navigateur (adresse aussi dans outils\home_assistant_adresse.txt)." -ForegroundColor Green
+    }
+}
+catch {
+    Write-Host "`n  !!  ERREUR : $_" -ForegroundColor Red
+    Write-Host "      Ligne $($_.InvocationInfo.ScriptLineNumber) : $($_.InvocationInfo.Line.Trim())"
+    Write-Host "      Envoie outils\installation_ha.log à Claude." -ForegroundColor Red
+}
+finally {
+    Stop-Transcript | Out-Null
+}
