@@ -99,11 +99,12 @@ function Preparer-Reseau {
 # pour que Home Assistant redemande une adresse (pas de redémarrage de la VM).
 function Brancher-VM($sw) {
     $na = Get-VMNetworkAdapter -VMName $NomVM | Select-Object -First 1
-    Info "Carte de la VM : commutateur='$($na.SwitchName)' MAC=$(Mac-Tirets $na.MacAddress)"
-    if ($na.SwitchName -ne $sw.Name) {
+    $ancien = [string]$na.SwitchName
+    Info "Carte de la VM : commutateur='$ancien' MAC=$(Mac-Tirets $na.MacAddress)"
+    if ($ancien -ne $sw.Name) {
         if ((Get-VM -Name $NomVM).State -eq 'Running') { Disconnect-VMNetworkAdapter -VMName $NomVM; Start-Sleep -Seconds 3 }
         Connect-VMNetworkAdapter -VMName $NomVM -SwitchName $sw.Name
-        Ok "VM branchée sur '$($sw.Name)' (au lieu de '$($na.SwitchName)') : elle va redemander une adresse"
+        Ok "VM branchée sur '$($sw.Name)' (au lieu de '$ancien') : elle va redemander une adresse"
     } elseif ($script:ReseauChange -and (Get-VM -Name $NomVM).State -eq 'Running') {
         Disconnect-VMNetworkAdapter -VMName $NomVM
         Start-Sleep -Seconds 3

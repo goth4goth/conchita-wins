@@ -63,10 +63,10 @@ Ton PC a **Hyper-V** (inclus dans Windows) : pas besoin de VirtualBox.
 ## Étape 4 : installer HACS, le « magasin » d'extensions (10 min)
 
 1. Dans Home Assistant : clique sur ton profil (en bas à gauche) → active **« Mode avancé »**.
-2. Paramètres → **Modules complémentaires** → Boutique → ⋮ → **Dépôts** → ajouter `https://github.com/hacs/addons`
+2. Paramètres → **Applications** (anciennement « Modules complémentaires ») → Boutique → ⋮ → **Dépôts** → ajouter `https://github.com/hacs/addons`
 3. Installe le module **« Get HACS »**, démarre-le, attends qu'il ait fini (onglet Journal), puis **redémarre Home Assistant**.
 4. Paramètres → Appareils et services → **Ajouter une intégration → HACS**, puis suis la connexion GitHub (code à 8 caractères).
-5. Dans la Boutique des modules, installe aussi **« File editor »** et active « Afficher dans la barre latérale ».
+5. Dans la boutique des Applications, installe aussi **« File editor »** et active « Afficher dans la barre latérale ».
 
 ## Étape 5 : connecter Conchita et Alexa (15 min)
 

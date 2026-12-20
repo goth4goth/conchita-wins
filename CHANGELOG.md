@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 1.2.1 (2026-12-20)
+- Nouveau `5_accelerer_reseau_vm.bat` : désactive le « Software RSC » du commutateur de la VM (cause connue de téléchargements lents dans Hyper-V), sans toucher aux cartes du PC ni couper le réseau. Mesure le débit vers la VM avant/après dans `outils/reglage_reseau.log`. Réversible : `5_accelerer_reseau_vm.bat annuler`.
+- Trace corrigée dans l'installeur : « VM branchée sur 'Default Switch' (au lieu de '…') » affiche maintenant le bon ancien commutateur.
+- Guide : « Modules complémentaires » s'appelle « Applications » depuis Home Assistant 2026.2.
+
 ## 1.2.0 (2026-12-20)
 - **Correctif de régression (1.1.2)** : le commutateur externe `HA Externe` posé sur la carte Wi-Fi USB ralentissait fortement la connexion du PC. Home Assistant utilise maintenant le **Default Switch** d'Hyper-V (NAT) : aucune carte du PC n'est touchée. Il n'a besoin que de sortir sur Internet (Dreame, Alexa, HACS et les sons passent par le cloud).
 - Relancer `3_installer_home_assistant.bat` migre tout seul : VM rebranchée sur le Default Switch, ancien commutateur `HA Externe` retiré (seulement s'il ne sert à aucune autre VM), connexion du PC rendue. La VM n'est ni recréée ni redémarrée.
