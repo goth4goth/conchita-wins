@@ -1,5 +1,5 @@
 # =====================================================================
-#  CONCHITA WINS - package Home Assistant  (version 1.1.2)
+#  CONCHITA WINS - package Home Assistant  (version 1.2.0)
 #
 #  Lit les événements de l'intégration Dreame Vacuum (Tasshack) et
 #  fait des annonces sur les Echo via Alexa Media Player.
@@ -169,7 +169,7 @@ script:
           logger: conchita.trace
           level: warning
           message: >-
-            DIAGNOSTIC v1.1.2 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
+            DIAGNOSTIC v1.2.0 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
             | url_sons='{{ states('input_text.conchita_url_sons') }}' | sons={{ states('input_boolean.conchita_sons') }}
             | silence_nuit={{ states('input_boolean.conchita_silence_nuit') }} {{ states('input_datetime.conchita_silence_debut') }}->{{ states('input_datetime.conchita_silence_fin') }}
             | bilan={{ states('input_boolean.conchita_annoncer_bilan') }} | mouchard={{ states('input_boolean.conchita_mouchard') }}

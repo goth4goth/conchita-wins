@@ -3,10 +3,12 @@
   Conchita WINS - installation de Home Assistant OS dans Hyper-V (gratuit).
   - Télécharge l'image officielle (github.com/home-assistant/operating-system)
   - Crée la VM "Home Assistant" (Gen 2, 2 Go, 2 CPU, Secure Boot désactivé)
-  - Réseau : commutateur 'HA Externe' sur la carte qui a VRAIMENT Internet (Wi-Fi compris)
+  - Réseau : 'Default Switch' d'Hyper-V (NAT) : la connexion du PC n'est JAMAIS touchée ni ralentie.
+    Home Assistant n'a besoin que de sortir sur Internet (Dreame, Alexa et GitHub passent par le cloud).
+    Repli seulement si le Default Switch n'existe pas : commutateur externe 'HA Externe'.
   - Démarrage automatique avec Windows
   Relançable sans risque : si la VM existe déjà, rien n'est recréé ; le script vérifie le réseau,
-  le répare si la carte choisie n'a pas Internet, puis attend Home Assistant.
+  retire l'ancien commutateur 'HA Externe' (v1.1.2, ralentissait le Wi-Fi), puis attend Home Assistant.
   Journal complet : outils\installation_ha.log
 #>
 $ErrorActionPreference = 'Stop'
@@ -15,6 +17,8 @@ $Journal  = Join-Path $PSScriptRoot 'installation_ha.log'
 $Adresse  = Join-Path $PSScriptRoot 'home_assistant_adresse.txt'
 $NomVM    = 'Home Assistant'
 $NomSwitch = 'HA Externe'
+$NomNAT   = 'Default Switch'
+$NomHA    = 'homeassistant.mshome.net'   # nom stable fourni par le Default Switch
 $Dossier  = Join-Path $env:SystemDrive 'HomeAssistantVM'
 Start-Transcript -Path $Journal -Append | Out-Null
 
@@ -97,14 +101,47 @@ function Brancher-VM($sw) {
     $na = Get-VMNetworkAdapter -VMName $NomVM | Select-Object -First 1
     Info "Carte de la VM : commutateur='$($na.SwitchName)' MAC=$(Mac-Tirets $na.MacAddress)"
     if ($na.SwitchName -ne $sw.Name) {
+        if ((Get-VM -Name $NomVM).State -eq 'Running') { Disconnect-VMNetworkAdapter -VMName $NomVM; Start-Sleep -Seconds 3 }
         Connect-VMNetworkAdapter -VMName $NomVM -SwitchName $sw.Name
-        Ok "VM branchée sur '$($sw.Name)'"
+        Ok "VM branchée sur '$($sw.Name)' (au lieu de '$($na.SwitchName)') : elle va redemander une adresse"
     } elseif ($script:ReseauChange -and (Get-VM -Name $NomVM).State -eq 'Running') {
         Disconnect-VMNetworkAdapter -VMName $NomVM
         Start-Sleep -Seconds 3
         Connect-VMNetworkAdapter -VMName $NomVM -SwitchName $sw.Name
         Ok "Câble virtuel de la VM débranché/rebranché : elle va redemander une adresse"
     }
+}
+
+# Réseau recommandé : Default Switch (NAT). Ne touche à aucune carte du PC.
+function Preparer-Reseau-NAT {
+    Etape "Réseau : Default Switch (NAT, la connexion du PC n'est pas touchée)"
+    Lister-Cartes
+    $sw = Get-VMSwitch -Name $NomNAT -ErrorAction SilentlyContinue
+    if (-not $sw) {
+        Info "Default Switch introuvable sur ce PC : repli sur un commutateur externe."
+        return Preparer-Reseau
+    }
+    Ok "Default Switch disponible (type $($sw.SwitchType))"
+    $script:ReseauChange = $false
+    return $sw
+}
+
+# Retire l'ancien commutateur externe 'HA Externe' s'il ne sert plus à aucune VM (il ralentissait le Wi-Fi du PC).
+function Retirer-Ancien-Commutateur($swUtilise) {
+    if ($swUtilise.Name -eq $NomSwitch) { return }
+    $old = Get-VMSwitch -Name $NomSwitch -ErrorAction SilentlyContinue
+    if (-not $old) { Info "Pas d'ancien commutateur '$NomSwitch' : rien à retirer"; return }
+    $autres = @(Get-VMNetworkAdapter -All | Where-Object { -not $_.IsManagementOs -and $_.SwitchName -eq $NomSwitch -and $_.VMName -ne $NomVM })
+    if ($autres.Count -gt 0) { Info "'$NomSwitch' sert encore à : $(($autres | ForEach-Object { $_.VMName }) -join ', ') : on le garde"; return }
+    Info "Retrait de l'ancien commutateur '$NomSwitch' (relié à '$($old.NetAdapterInterfaceDescription)') : la carte retrouve sa connexion normale."
+    Info "La connexion du PC va se couper quelques secondes..."
+    Remove-VMSwitch -Name $NomSwitch -Force
+    Ok "Ancien commutateur '$NomSwitch' retiré"
+    $fin = (Get-Date).AddSeconds(90)
+    while ((Get-Date) -lt $fin -and (Cartes-Internet).Count -eq 0) { Start-Sleep -Seconds 5 }
+    if ((Cartes-Internet).Count -gt 0) { Ok "Le PC a Internet par : $((Cartes-Internet | ForEach-Object { $_.Name }) -join ', ')" }
+    else { Info "Le PC n'a pas encore retrouvé Internet après 90 s (c'est noté)." }
+    Lister-Cartes
 }
 
 # Cherche l'IP de la VM par son adresse MAC dans la table ARP (marche même si Hyper-V n'affiche pas l'IP).
@@ -129,12 +166,15 @@ function Attendre-HomeAssistant {
         $vm  = Get-VM -Name $NomVM
         $ips = @((Get-VMNetworkAdapter -VMName $NomVM).IPAddresses | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' })
         $arp = @(IP-Par-ARP)
-        $candidats = @($ips + $arp | Select-Object -Unique) + @('homeassistant.local')
+        $candidats = @($NomHA) + @($ips + $arp | Select-Object -Unique) + @('homeassistant.local')
         foreach ($h in $candidats) {
             try {
                 $r = Invoke-WebRequest -Uri "http://${h}:8123" -UseBasicParsing -TimeoutSec 5
                 if ($r.StatusCode -lt 500) {
                     $url = "http://${h}:8123"
+                    if ($h -ne $NomHA) {
+                        try { $r2 = Invoke-WebRequest -Uri "http://${NomHA}:8123" -UseBasicParsing -TimeoutSec 5; if ($r2.StatusCode -lt 500) { $url = "http://${NomHA}:8123" } } catch { Info "Nom $NomHA pas (encore) résolu : adresse IP gardée" }
+                    }
                     Set-Content -Path $Adresse -Value $url -Encoding UTF8
                     Ok "Home Assistant répond : $url  (IP Hyper-V : $($ips -join ', ') / IP ARP : $($arp -join ', '))"
                     return $url
@@ -175,8 +215,9 @@ try {
             Set-VM -Name $NomVM -AutomaticStartAction Start -AutomaticStartDelay 30 -AutomaticStopAction ShutDown
             Ok "Démarrage automatique avec Windows réactivé"
         } else { Ok "Démarrage automatique avec Windows : actif (délai $($vm.AutomaticStartDelay) s)" }
-        $sw = Preparer-Reseau
+        $sw = Preparer-Reseau-NAT
         Brancher-VM $sw
+        Retirer-Ancien-Commutateur $sw
         if ($vm.State -ne 'Running') { Start-VM -Name $NomVM; Ok "VM démarrée" }
         $url = Attendre-HomeAssistant
         if ($url) { Write-Host "`nTERMINÉ. Ouvre $url dans ton navigateur (adresse aussi dans outils\home_assistant_adresse.txt)." -ForegroundColor Green }
@@ -217,7 +258,8 @@ try {
     Resize-VHD -Path $vhdx.FullName -SizeBytes 32GB -ErrorAction SilentlyContinue
     Ok "Disque agrandi à 32 Go (espace utilisé seulement si nécessaire)"
 
-    $sw = Preparer-Reseau
+    $sw = Preparer-Reseau-NAT
+    Retirer-Ancien-Commutateur $sw
 
     Etape "Création de la VM '$NomVM'"
     New-VM -Name $NomVM -Generation 2 -MemoryStartupBytes 2GB -VHDPath $vhdx.FullName -SwitchName $sw.Name -Path $Dossier | Out-Null

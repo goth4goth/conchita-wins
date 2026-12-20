@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.2.0 (2026-12-20)
+- **Correctif de régression (1.1.2)** : le commutateur externe `HA Externe` posé sur la carte Wi-Fi USB ralentissait fortement la connexion du PC. Home Assistant utilise maintenant le **Default Switch** d'Hyper-V (NAT) : aucune carte du PC n'est touchée. Il n'a besoin que de sortir sur Internet (Dreame, Alexa, HACS et les sons passent par le cloud).
+- Relancer `3_installer_home_assistant.bat` migre tout seul : VM rebranchée sur le Default Switch, ancien commutateur `HA Externe` retiré (seulement s'il ne sert à aucune autre VM), connexion du PC rendue. La VM n'est ni recréée ni redémarrée.
+- Adresse stable `http://homeassistant.mshome.net:8123` (nom fourni par le Default Switch), avec repli sur l'IP. Le commutateur externe reste un repli si le Default Switch n'existe pas.
+- Limite connue : Home Assistant n'est joignable que depuis ce PC (pas depuis le téléphone sur le Wi-Fi). Les annonces ne sont pas concernées.
+
 ## 1.1.2 (2026-12-20)
 - Correctif réseau de `3_installer_home_assistant.bat` : le commutateur virtuel était créé sur la carte qui avait la plus petite métrique (ex. « Ethernet 2 ») même si le PC passe par le Wi-Fi, et la VM n'obtenait jamais d'adresse. Le script choisit maintenant la carte qui a réellement Internet (Wi-Fi compris) et **répare** le commutateur `HA Externe` existant s'il est sur la mauvaise carte (sans recréer la VM), puis débranche/rebranche le câble virtuel pour que la VM redemande une adresse.
 - Détection de Home Assistant plus fiable : en plus de l'IP vue par Hyper-V et de `homeassistant.local`, recherche de l'IP de la VM par son adresse MAC (table ARP).

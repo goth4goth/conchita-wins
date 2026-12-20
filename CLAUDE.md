@@ -20,6 +20,7 @@
 - Événements : `dreame_vacuum_task_status` (`completed: true` = vraie fin de cycle, avec `cleaned_area` en m² et `cleaning_time` en min ; `completed: false` = départ), `dreame_vacuum_error` (`error`, `code`), `dreame_vacuum_warning`, `dreame_vacuum_information`, `dreame_vacuum_consumable`, `dreame_vacuum_low_water`, `dreame_vacuum_drainage_status`. Tous portent `entity_id`.
 - `sensor.<nom>_auto_empty_status` : `idle` / `active` / `not_performed` / `returning`.
 - Le retour à la base pour laver les serpillières en cours de cycle ne déclenche PAS `completed: true` : ne pas se baser sur l'état `docked`.
+- Réseau de la VM : **Default Switch** (NAT) obligatoire par défaut. Un commutateur externe sur le Wi-Fi USB du PC ralentissait toute la connexion (régression 1.1.2). HA n'a besoin que de sortie Internet.
 - Format MP3 Alexa : mono, 24000 Hz, 48 kbit/s, < 240 s, URL publique HTTPS, max 5 `<audio>` par annonce.
 
 ## Ajouter un son
