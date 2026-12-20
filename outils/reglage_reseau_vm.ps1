@@ -1,13 +1,16 @@
 ﻿#Requires -RunAsAdministrator
 <#
   Conchita WINS - accélère le réseau de la VM Home Assistant (Default Switch).
-  Désactive le « Software RSC » (regroupement des paquets reçus) sur le commutateur virtuel,
-  cause connue de téléchargements lents dans les VM Hyper-V. Ne touche à AUCUNE carte du PC,
-  ne redémarre ni la VM ni le réseau. Réversible : 5_accelerer_reseau_vm.bat annuler
+  Désactive le « Large Send Offload » (LSO) sur la SEULE carte virtuelle vEthernet de la VM
+  (pas sur le Wi-Fi ni le câble du PC), cause connue de téléchargements lents dans les VM Hyper-V.
+  La carte virtuelle se réinitialise ~2 s : la VM reprend son téléchargement d'elle-même.
+  Le Software RSC du commutateur est aussi désactivé si Windows l'autorise (pas sur le Default Switch).
+  Réversible : 5_accelerer_reseau_vm.bat annuler
   Journal complet : outils\reglage_reseau.log
 #>
 param([switch]$Annuler)
 $ProgressPreference = 'SilentlyContinue'
+$ErrorActionPreference = 'Stop'
 $Journal = Join-Path $PSScriptRoot 'reglage_reseau.log'
 $NomVM   = 'Home Assistant'
 Start-Transcript -Path $Journal -Append | Out-Null
@@ -23,7 +26,7 @@ function Etat {
     if ($h) {
         $lso = Get-NetAdapterLso -Name $h.Name -ErrorAction SilentlyContinue
         $rsc = Get-NetAdapterRsc -Name $h.Name -ErrorAction SilentlyContinue
-        Info "Carte hôte '$($h.Name)' : LSO v2 IPv4=$($lso.IPv4Enabled) / RSC IPv4=$($rsc.IPv4Enabled) (non modifiés par ce script)"
+        Info "Carte virtuelle '$($h.Name)' : LSO v2 IPv4=$($lso.IPv4Enabled) IPv6=$($lso.IPv6Enabled) / RSC IPv4=$($rsc.IPv4Enabled)"
         $s = Get-NetAdapterStatistics -Name $h.Name -ErrorAction SilentlyContinue
         if ($s) { Info "Octets envoyés vers la VM : $([math]::Round($s.SentBytes/1MB)) Mo" }
     }
@@ -41,14 +44,21 @@ try {
     $sw = Etat
     $carte = "vEthernet ($($sw.Name))"
     $avant = Debit $carte
+    if ($carte -notlike 'vEthernet (*') { throw "Carte inattendue '$carte' : rien n'est modifié" }
     if ($Annuler) {
-        Etape "Annulation : Software RSC réactivé"
-        Set-VMSwitch -Name $sw.Name -EnableSoftwareRsc $true
+        Etape "Annulation : LSO réactivé sur '$carte'"
+        Enable-NetAdapterLso -Name $carte -IPv4 -IPv6
     } else {
-        Etape "Réglage : Software RSC désactivé sur '$($sw.Name)'"
-        Set-VMSwitch -Name $sw.Name -EnableSoftwareRsc $false
+        Etape "Réglage : LSO désactivé sur '$carte' (seulement la carte virtuelle)"
+        Disable-NetAdapterLso -Name $carte -IPv4 -IPv6
     }
-    Ok "Réglage appliqué (sans couper le réseau)"
+    Ok "LSO modifié sur '$carte'"
+    if ($sw.Name -ne 'Default Switch') {
+        try { Set-VMSwitch -Name $sw.Name -EnableSoftwareRsc ([bool]$Annuler); Ok "Software RSC du commutateur = $([bool]$Annuler)" }
+        catch { Info "Software RSC non modifiable sur '$($sw.Name)' : $_" }
+    } else { Info "Software RSC : non modifiable sur le Default Switch (Windows le gère), laissé tel quel" }
+    Info "Attente de 15 s que la carte virtuelle revienne..."
+    Start-Sleep -Seconds 15
     Etape "État après"
     $sw = Etat
     $apres = Debit $carte

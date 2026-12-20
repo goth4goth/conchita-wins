@@ -3,21 +3,28 @@
   Conchita WINS - installation de Home Assistant OS dans Hyper-V (gratuit).
   - Télécharge l'image officielle (github.com/home-assistant/operating-system)
   - Crée la VM "Home Assistant" (Gen 2, 2 Go, 2 CPU, Secure Boot désactivé)
-  - Réseau : 'Default Switch' d'Hyper-V (NAT) : la connexion du PC n'est JAMAIS touchée ni ralentie.
-    Home Assistant n'a besoin que de sortir sur Internet (Dreame, Alexa et GitHub passent par le cloud).
-    Repli seulement si le Default Switch n'existe pas : commutateur externe 'HA Externe'.
+  - Réseau, choisi automatiquement :
+      * câble Ethernet branché avec Internet ET le PC a une autre connexion (Wi-Fi) : commutateur 'HA Câble'
+        réservé à Home Assistant (pleine vitesse, joignable du téléphone ; le PC n'utilise pas ce câble) ;
+      * sinon : 'Default Switch' d'Hyper-V (NAT), la connexion du PC n'est pas touchée.
+    JAMAIS de commutateur externe sur le Wi-Fi (ralentissait tout le PC en 1.1.2).
+  - Tâche planifiée « Conchita - réseau Home Assistant » au démarrage de Windows : refait ce choix
+    (câble débranché => repli automatique sur le Default Switch). Journal : outils\reseau_auto.log
   - Démarrage automatique avec Windows
   Relançable sans risque : si la VM existe déjà, rien n'est recréé ; le script vérifie le réseau,
   retire l'ancien commutateur 'HA Externe' (v1.1.2, ralentissait le Wi-Fi), puis attend Home Assistant.
   Journal complet : outils\installation_ha.log
 #>
+param([switch]$ReseauSeulement)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$Journal  = Join-Path $PSScriptRoot 'installation_ha.log'
+$Journal  = Join-Path $PSScriptRoot $(if ($ReseauSeulement) { 'reseau_auto.log' } else { 'installation_ha.log' })
 $Adresse  = Join-Path $PSScriptRoot 'home_assistant_adresse.txt'
 $NomVM    = 'Home Assistant'
 $NomSwitch = 'HA Externe'
 $NomNAT   = 'Default Switch'
+$NomCable = 'HA Câble'
+$NomTache = 'Conchita - réseau Home Assistant'
 $NomHA    = 'homeassistant.mshome.net'   # nom stable fourni par le Default Switch
 $Dossier  = Join-Path $env:SystemDrive 'HomeAssistantVM'
 Start-Transcript -Path $Journal -Append | Out-Null
@@ -34,7 +41,7 @@ function Lister-Cartes {
         $ip  = @(Get-NetIPAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object { $_.IPAddress }) -join ','
         $pr  = Get-NetConnectionProfile -InterfaceIndex $a.ifIndex -ErrorAction SilentlyContinue
         $met = (Get-NetIPInterface -InterfaceIndex $a.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).InterfaceMetric
-        Info ("  - {0} [{1}] état={2} vitesse={3} IP={4} Internet={5} métrique={6}" -f $a.Name, $a.InterfaceDescription, $a.Status, $a.LinkSpeed, $ip, $(if ($pr) { $pr.IPv4Connectivity } else { '-' }), $met)
+        Info ("  - {0} [{1}] type={7} état={2} vitesse={3} IP={4} Internet={5} métrique={6}" -f $a.Name, $a.InterfaceDescription, $a.Status, $a.LinkSpeed, $ip, $(if ($pr) { $pr.IPv4Connectivity } else { '-' }), $met, $a.PhysicalMediaType)
     }
     foreach ($s in Get-VMSwitch -ErrorAction SilentlyContinue) {
         Info ("  * commutateur '{0}' type={1} carte='{2}'" -f $s.Name, $s.SwitchType, $s.NetAdapterInterfaceDescription)
@@ -119,12 +126,57 @@ function Preparer-Reseau-NAT {
     Lister-Cartes
     $sw = Get-VMSwitch -Name $NomNAT -ErrorAction SilentlyContinue
     if (-not $sw) {
-        Info "Default Switch introuvable sur ce PC : repli sur un commutateur externe."
-        return Preparer-Reseau
+        throw "Default Switch introuvable sur ce PC (Windows 10 récent requis). Rien n'est modifié : dis-le à Claude." 
     }
     Ok "Default Switch disponible (type $($sw.SwitchType))"
     $script:ReseauChange = $false
     return $sw
+}
+
+function Est-Cable($a) { $a.PhysicalMediaType -eq '802.3' -and $a.InterfaceDescription -notmatch 'Hyper-V|Virtual|Bluetooth|VPN|TAP' }
+
+# Choix automatique : câble réservé à HA si possible, sinon Default Switch. Jamais d'externe sur le Wi-Fi.
+function Preparer-Reseau-Auto {
+    Etape "Réseau : choix automatique (câble réservé à Home Assistant si branché, sinon Default Switch)"
+    $swC = Get-VMSwitch -Name $NomCable -ErrorAction SilentlyContinue
+    if ($swC) {
+        $a = Get-NetAdapter -InterfaceDescription $swC.NetAdapterInterfaceDescription -ErrorAction SilentlyContinue
+        Info "Commutateur '$NomCable' existant, câble '$($a.Name)' état=$($a.Status)"
+        if ($a -and $a.Status -eq 'Up') {
+            Lister-Cartes
+            Ok "Câble branché : VM sur '$NomCable' (le PC garde sa propre connexion)"
+            $script:ReseauChange = $false
+            return $swC
+        }
+        Info "Câble débranché : repli sur le Default Switch (retour automatique sur le câble quand il sera rebranché)"
+        return Preparer-Reseau-NAT
+    }
+    $internet = Cartes-Internet
+    $cable = $internet | Where-Object { Est-Cable $_ } | Select-Object -First 1
+    $autres = @($internet | Where-Object { $_.InterfaceDescription -notmatch 'Hyper-V' -and -not (Est-Cable $_) })
+    if ($cable -and $autres.Count -gt 0) {
+        Lister-Cartes
+        Info "Câble avec Internet : $($cable.Name) ($($cable.InterfaceDescription)) / le PC garde : $(($autres | ForEach-Object { $_.Name }) -join ', ')"
+        Info "Le câble est réservé à Home Assistant : ton PC continue d'utiliser $(($autres | ForEach-Object { $_.Name }) -join ', ')."
+        $swC = New-VMSwitch -Name $NomCable -NetAdapterName $cable.Name -AllowManagementOS $false
+        Ok "Commutateur '$NomCable' créé sur $($cable.Name) (non partagé avec le PC)"
+        $script:ReseauChange = $true
+        return $swC
+    }
+    if ($cable) { Info "Le câble $($cable.Name) est la SEULE connexion du PC : on ne le réserve pas (le PC perdrait Internet). Default Switch." }
+    else { Info "Pas de câble Ethernet avec Internet : Default Switch" }
+    return Preparer-Reseau-NAT
+}
+
+# Tâche planifiée au démarrage de Windows : refait le choix du réseau (repli si câble débranché).
+function Installer-Tache-Reseau {
+    $ps = Join-Path $PSScriptRoot 'installer_home_assistant.ps1'
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$ps`" -ReseauSeulement"
+    $trig = New-ScheduledTaskTrigger -AtStartup
+    $trig.Delay = 'PT2M'
+    $princ = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -RunLevel Highest -LogonType ServiceAccount
+    Register-ScheduledTask -TaskName $NomTache -Action $action -Trigger $trig -Principal $princ -Force | Out-Null
+    Ok "Tâche « $NomTache » : au démarrage de Windows (+2 min), vérifie le réseau de la VM (journal outils\reseau_auto.log)"
 }
 
 # Retire l'ancien commutateur externe 'HA Externe' s'il ne sert plus à aucune VM (il ralentissait le Wi-Fi du PC).
@@ -192,6 +244,17 @@ function Attendre-HomeAssistant {
 }
 
 try {
+    if ($ReseauSeulement) {
+        Etape "Vérification automatique du réseau au démarrage ($(Get-Date))"
+        Import-Module Hyper-V
+        if (-not (Get-VM -Name $NomVM -ErrorAction SilentlyContinue)) { Info "VM '$NomVM' absente : rien à faire"; return }
+        $sw = Preparer-Reseau-Auto
+        Brancher-VM $sw
+        Retirer-Ancien-Commutateur $sw
+        $na = Get-VMNetworkAdapter -VMName $NomVM | Select-Object -First 1
+        Ok "VM sur '$($na.SwitchName)' / état $((Get-VM -Name $NomVM).State)"
+        return
+    }
     Etape "Informations système"
     $os = Get-CimInstance Win32_OperatingSystem
     Info "$($os.Caption) $($os.Version) / RAM libre : $([math]::Round($os.FreePhysicalMemory/1MB,1)) Go"
@@ -216,9 +279,10 @@ try {
             Set-VM -Name $NomVM -AutomaticStartAction Start -AutomaticStartDelay 30 -AutomaticStopAction ShutDown
             Ok "Démarrage automatique avec Windows réactivé"
         } else { Ok "Démarrage automatique avec Windows : actif (délai $($vm.AutomaticStartDelay) s)" }
-        $sw = Preparer-Reseau-NAT
+        $sw = Preparer-Reseau-Auto
         Brancher-VM $sw
         Retirer-Ancien-Commutateur $sw
+        Installer-Tache-Reseau
         if ($vm.State -ne 'Running') { Start-VM -Name $NomVM; Ok "VM démarrée" }
         $url = Attendre-HomeAssistant
         if ($url) { Write-Host "`nTERMINÉ. Ouvre $url dans ton navigateur (adresse aussi dans outils\home_assistant_adresse.txt)." -ForegroundColor Green }
@@ -259,7 +323,7 @@ try {
     Resize-VHD -Path $vhdx.FullName -SizeBytes 32GB -ErrorAction SilentlyContinue
     Ok "Disque agrandi à 32 Go (espace utilisé seulement si nécessaire)"
 
-    $sw = Preparer-Reseau-NAT
+    $sw = Preparer-Reseau-Auto
     Retirer-Ancien-Commutateur $sw
 
     Etape "Création de la VM '$NomVM'"
@@ -270,6 +334,7 @@ try {
     Set-VM -Name $NomVM -AutomaticStartAction Start -AutomaticStartDelay 30 -AutomaticStopAction ShutDown -CheckpointType Disabled
     Ok "VM créée : Gen 2, 2 Go, 2 CPU, Secure Boot off, démarrage automatique avec Windows"
 
+    Installer-Tache-Reseau
     Start-VM -Name $NomVM
     Ok "VM démarrée"
     $url = Attendre-HomeAssistant

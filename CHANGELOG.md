@@ -1,5 +1,16 @@
 # Historique des versions
 
+## 1.3.0 (2026-12-20)
+- **Réseau par câble** : si un câble Ethernet avec Internet est branché ET que le PC a une autre connexion (Wi-Fi), l'installeur crée le commutateur `HA Câble` **réservé à Home Assistant** (`AllowManagementOS = $false` : le PC n'utilise pas ce câble et garde son Wi-Fi intact). Pleine vitesse (le Default Switch plafonnait à 0,5 Mbit/s mesuré), et Home Assistant devient joignable depuis le téléphone.
+- Sinon (pas de câble, ou câble = seule connexion du PC) : Default Switch comme en 1.2.0. **Jamais** de commutateur externe sur le Wi-Fi.
+- Nouvelle tâche planifiée « Conchita - réseau Home Assistant » (SYSTEM, au démarrage de Windows + 2 min) : refait le choix, repli automatique sur le Default Switch si le câble est débranché, retour sur le câble quand il est rebranché. Journal `outils/reseau_auto.log`.
+- Le repli « commutateur externe » quand le Default Switch est absent est supprimé (il pouvait viser le Wi-Fi) : arrêt propre avec message.
+- Traces : type de chaque carte (câble / Wi-Fi) dans la liste des cartes.
+
+## 1.2.3 (2026-12-20)
+- `5_accelerer_reseau_vm.bat` : la mesure a montré 0,5 Mbit/s vers la VM et que le Software RSC était déjà désactivé (et non modifiable sur le Default Switch). L'outil désactive maintenant le **LSO** sur la seule carte virtuelle `vEthernet (Default Switch)` (pas le Wi-Fi ni le câble), mesure avant/après, et s'annule avec « annuler ».
+- Correctif de trace : une erreur n'est plus suivie d'un faux « OK Réglage appliqué ».
+
 ## 1.2.2 (2026-12-20)
 - Correctif `5_accelerer_reseau_vm.bat` : lancé par double-clic (sans argument), la demande des droits administrateur échouait en silence (argument vide refusé par PowerShell) et rien ne se passait. Les deux cas (normal et « annuler ») ont maintenant leur propre chemin.
 

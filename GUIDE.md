@@ -50,11 +50,12 @@ Ton PC a **Hyper-V** (inclus dans Windows) : pas besoin de VirtualBox.
    - il télécharge l'image officielle de Home Assistant OS (environ 400 Mo) ;
    - il crée la machine virtuelle « Home Assistant » (2 Go, 2 processeurs) ;
    - il la règle pour **démarrer automatiquement avec Windows** ;
-   - il branche la machine sur le **Default Switch** d'Hyper-V : la connexion de ton PC (Wi-Fi ou câble) n'est pas touchée ni ralentie.
+   - il choisit le réseau tout seul : si un **câble Ethernet** est branché (et que ton PC a aussi le Wi-Fi), le câble est réservé à Home Assistant (plus rapide, joignable depuis ton téléphone) ; sinon il utilise le **Default Switch** d'Hyper-V. Dans les deux cas, ta connexion Wi-Fi n'est pas touchée.
+   - au démarrage de Windows, une tâche refait ce choix : câble débranché, Home Assistant repasse tout seul par le Wi-Fi du PC.
 3. Il attend que Home Assistant réponde, puis affiche son adresse, en général `http://homeassistant.mshome.net:8123` (elle est aussi enregistrée dans `outils\home_assistant_adresse.txt`).
 4. Ouvre cette adresse, puis crée ton compte Home Assistant : pays Belgique, langue français. **Le mot de passe, c'est toi qui le choisis et le tapes.**
 
-> Home Assistant est joignable **depuis ce PC** (pas depuis ton téléphone) : c'est voulu, pour ne pas ralentir ta connexion. Les annonces sur les Echo fonctionnent quand même, elles passent par Internet.
+> Sans câble, Home Assistant n'est joignable que **depuis ce PC** (pas depuis ton téléphone). Les annonces sur les Echo fonctionnent quand même, elles passent par Internet.
 > **Ensuite, tout est automatique** : à chaque démarrage du PC, Windows relance Home Assistant tout seul, en arrière-plan, même sans ouvrir de session. Tu n'as rien à relancer à la main.
 > Tu peux relancer le script quand tu veux : si la machine existe déjà, rien n'est recréé ; il vérifie le réseau et le démarrage automatique, répare si besoin, puis attend Home Assistant.
 > Pas de réponse après 25 min ? Lance **`4_diagnostic_home_assistant.bat`** (il ne modifie rien) : `outils\installation_ha.log` et `outils\diagnostic_ha.log` contiennent alors tout ce qu'il faut.
