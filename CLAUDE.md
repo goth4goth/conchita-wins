@@ -3,7 +3,7 @@
 ## Contexte
 - Robot : Dreame X40 nommé **Conchita**, appli **Dreamehome**, **encore sous garantie**.
 - Maison : Alexa (Echo Show + plusieurs Echo Dot). PC Windows ; Home Assistant OS tourne dans Hyper-V (VM « Home Assistant », créée par `outils/installer_home_assistant.ps1`).
-- Chaîne : intégration HACS `dreame_vacuum` (Tasshack, cloud, lecture seule) → package `homeassistant/packages/conchita.yaml` → `notify.alexa_media` (HACS Alexa Media Player) avec SSML `<audio src>` → MP3 sur GitHub Pages (`docs/sons/`).
+- Chaîne : intégration `dreame_vacuum` (installée par le **Marketplace** natif : HACS n'existe plus depuis HA 2026.11) (Tasshack, cloud, lecture seule) → package `homeassistant/packages/conchita.yaml` → `notify.alexa_media` (Alexa Media Player, via Marketplace) avec SSML `<audio src>` → MP3 sur GitHub Pages (`docs/sons/`).
 
 ## Règles absolues
 1. **Ne jamais toucher au robot** : pas de root, pas de Valetudo, pas de firmware, pas de commande non officielle (ex. `vacuum_install_voice_pack`), pas de modification de réglages du robot depuis Home Assistant. Lecture seule.
@@ -21,6 +21,7 @@
 - `sensor.<nom>_auto_empty_status` : `idle` / `active` / `not_performed` / `returning`.
 - Le retour à la base pour laver les serpillières en cours de cycle ne déclenche PAS `completed: true` : ne pas se baser sur l'état `docked`.
 - Réseau de la VM : **jamais** de commutateur externe sur le Wi-Fi (ralentissait tout le PC, régression 1.1.2). Câble Ethernet branché + autre connexion du PC : commutateur `HA Câble` avec `AllowManagementOS $false` (réservé à HA). Sinon Default Switch (NAT, mesuré à 0,5 Mbit/s vers la VM : lent mais suffisant hors installation). Tâche planifiée au démarrage puis toutes les 2 min qui refait ce choix (repli quand le câble est débranché à chaud, régression 1.3.0).
+- Home Assistant ≥ 2026.8 en installation neuve : interface sur le **port 80** (`http://homeassistant.local`), 8123 seulement pendant la préparation. Toujours tester 80 et 8123.
 - Format MP3 Alexa : mono, 24000 Hz, 48 kbit/s, < 240 s, URL publique HTTPS, max 5 `<audio>` par annonce.
 
 ## Ajouter un son

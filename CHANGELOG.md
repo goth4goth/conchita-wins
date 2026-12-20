@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 1.3.2 (2026-12-20)
+- Correctif : depuis Home Assistant 2026.8, une installation neuve écoute sur le **port 80** (`http://homeassistant.local`) et plus sur 8123. L'installeur testait seulement 8123 et croyait Home Assistant éteint. Il teste maintenant 80 puis 8123, vérifie que c'est bien Home Assistant qui répond, et enregistre de préférence un nom stable (`homeassistant.mshome.net` ou `homeassistant.local`) plutôt qu'une IP.
+- Diagnostic : test des ports 80, 8123 et 4357 (page de surveillance).
+- Guide : HACS ne fonctionne plus depuis Home Assistant 2026.11 (« Get HACS » s'arrête en erreur). Étapes 4 et 5 réécrites avec le **Marketplace** intégré ; la règle est notée dans `CLAUDE.md`.
+
 ## 1.3.1 (2026-12-20)
 - **Correctif de régression (1.3.0)** : câble débranché pendant que le PC tourne, Home Assistant restait sur le câble sans réseau jusqu'au prochain démarrage. La tâche « Conchita - réseau Home Assistant » vérifie maintenant aussi **toutes les 2 minutes** : câble débranché => repli sur le Default Switch (Wi-Fi du PC), câble rebranché => retour sur le câble. Effet maximal : 2 min sans réseau pour Home Assistant.
 - La vérification est silencieuse : `outils/reseau_auto.log` n'est écrit que lors d'un changement ou d'une erreur.

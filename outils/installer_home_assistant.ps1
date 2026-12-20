@@ -245,19 +245,25 @@ function Attendre-HomeAssistant {
         $ips = @((Get-VMNetworkAdapter -VMName $NomVM).IPAddresses | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' })
         $arp = @(IP-Par-ARP)
         $candidats = @($NomHA) + @($ips + $arp | Select-Object -Unique) + @('homeassistant.local')
+        # Depuis Home Assistant 2026.8, une installation neuve écoute sur le port 80 (8123 avant, ou pendant la préparation).
         foreach ($h in $candidats) {
-            try {
-                $r = Invoke-WebRequest -Uri "http://${h}:8123" -UseBasicParsing -TimeoutSec 5
-                if ($r.StatusCode -lt 500) {
-                    $url = "http://${h}:8123"
-                    if ($h -ne $NomHA) {
-                        try { $r2 = Invoke-WebRequest -Uri "http://${NomHA}:8123" -UseBasicParsing -TimeoutSec 5; if ($r2.StatusCode -lt 500) { $url = "http://${NomHA}:8123" } } catch { Info "Nom $NomHA pas (encore) résolu : adresse IP gardée" }
+            foreach ($port in @(80, 8123)) {
+                $suffixe = if ($port -eq 80) { '' } else { ":$port" }
+                try {
+                    $r = Invoke-WebRequest -Uri "http://${h}${suffixe}/" -UseBasicParsing -TimeoutSec 5
+                    if ($r.StatusCode -lt 500 -and $r.Content -match 'Home Assistant|home-assistant') {
+                        $url = "http://${h}${suffixe}"
+                        # Un nom stable vaut mieux qu'une IP (qui peut changer) : on garde le premier nom qui répond.
+                        foreach ($nom in @($NomHA, 'homeassistant.local')) {
+                            if ($h -eq $nom) { break }
+                            try { $r2 = Invoke-WebRequest -Uri "http://${nom}${suffixe}/" -UseBasicParsing -TimeoutSec 5; if ($r2.StatusCode -lt 500) { $url = "http://${nom}${suffixe}"; break } } catch { Info "Nom $nom pas résolu" }
+                        }
+                        Set-Content -Path $Adresse -Value $url -Encoding UTF8
+                        Ok "Home Assistant répond : $url  (port $port / IP Hyper-V : $($ips -join ', ') / IP ARP : $($arp -join ', '))"
+                        return $url
                     }
-                    Set-Content -Path $Adresse -Value $url -Encoding UTF8
-                    Ok "Home Assistant répond : $url  (IP Hyper-V : $($ips -join ', ') / IP ARP : $($arp -join ', '))"
-                    return $url
-                }
-            } catch { }
+                } catch { }
+            }
         }
         Info ("{0:HH:mm:ss} pas encore prêt | VM={1} cœur={2} | IP Hyper-V={3} | IP ARP={4}" -f (Get-Date), $vm.State, $vm.Heartbeat,
             $(if ($ips) { $ips -join ', ' } else { 'aucune' }), $(if ($arp) { $arp -join ', ' } else { 'aucune' }))

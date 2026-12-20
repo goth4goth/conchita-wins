@@ -2,7 +2,7 @@
 <#
   Conchita WINS - diagnostic de la VM Home Assistant (Hyper-V). LECTURE SEULE : ne modifie rien.
   Écrit tout dans outils\diagnostic_ha.log : état de la VM, services d'intégration, réseau,
-  recherche de l'IP par l'adresse MAC (table ARP, même sans services d'intégration), test du port 8123.
+  recherche de l'IP par l'adresse MAC (table ARP, même sans services d'intégration), test des ports 80 et 8123 (Home Assistant) et 4357 (page de surveillance).
 #>
 $ProgressPreference = 'SilentlyContinue'
 $Journal = Join-Path $PSScriptRoot 'diagnostic_ha.log'
@@ -53,12 +53,14 @@ try {
         else { "  MAC absente de la table ARP : la VM n'a probablement pas encore obtenu d'adresse (ou n'est pas sur le réseau)." }
     } else { "  Pas encore d'adresse MAC attribuée (VM jamais démarrée ?)" }
 
-    Etape "Test de Home Assistant (port 8123)"
+    Etape "Test de Home Assistant (ports 80, 8123, 4357)"
     Essai 'mDNS' { $r = Resolve-DnsName homeassistant.local -ErrorAction Stop; "  homeassistant.local -> $($r.IPAddress -join ', ')"; $r.IPAddress | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' } | ForEach-Object { $candidats.Add($_) } }
     foreach ($h in ($candidats | Select-Object -Unique)) {
-        $t = Test-NetConnection -ComputerName $h -Port 8123 -WarningAction SilentlyContinue
-        "  $h : ping=$($t.PingSucceeded) port8123=$($t.TcpTestSucceeded)"
-        if ($t.TcpTestSucceeded) { Write-Host "  OK  Home Assistant répond : http://${h}:8123" -ForegroundColor Green }
+        foreach ($port in @(80, 8123, 4357)) {
+            $t = Test-NetConnection -ComputerName $h -Port $port -WarningAction SilentlyContinue
+            "  $h : ping=$($t.PingSucceeded) port$port=$($t.TcpTestSucceeded)"
+            if ($t.TcpTestSucceeded) { Write-Host "  OK  port $port ouvert : http://${h}:$port" -ForegroundColor Green }
+        }
     }
     if ($candidats.Count -eq 0) { "  Aucune adresse candidate trouvée." }
 

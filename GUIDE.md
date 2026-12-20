@@ -52,7 +52,7 @@ Ton PC a **Hyper-V** (inclus dans Windows) : pas besoin de VirtualBox.
    - il la règle pour **démarrer automatiquement avec Windows** ;
    - il choisit le réseau tout seul : si un **câble Ethernet** est branché (et que ton PC a aussi le Wi-Fi), le câble est réservé à Home Assistant (plus rapide, joignable depuis ton téléphone) ; sinon il utilise le **Default Switch** d'Hyper-V. Dans les deux cas, ta connexion Wi-Fi n'est pas touchée.
    - une tâche refait ce choix au démarrage de Windows puis toutes les 2 minutes : câble débranché, Home Assistant repasse tout seul par le Wi-Fi du PC (et revient sur le câble quand tu le rebranches).
-3. Il attend que Home Assistant réponde, puis affiche son adresse, en général `http://homeassistant.mshome.net:8123` (elle est aussi enregistrée dans `outils\home_assistant_adresse.txt`).
+3. Il attend que Home Assistant réponde, puis affiche son adresse, en général `http://homeassistant.local` (sans `:8123` depuis Home Assistant 2026.8) (elle est aussi enregistrée dans `outils\home_assistant_adresse.txt`).
 4. Ouvre cette adresse, puis crée ton compte Home Assistant : pays Belgique, langue français. **Le mot de passe, c'est toi qui le choisis et le tapes.**
 
 > Sans câble, Home Assistant n'est joignable que **depuis ce PC** (pas depuis ton téléphone). Les annonces sur les Echo fonctionnent quand même, elles passent par Internet.
@@ -61,18 +61,19 @@ Ton PC a **Hyper-V** (inclus dans Windows) : pas besoin de VirtualBox.
 > Pas de réponse après 25 min ? Lance **`4_diagnostic_home_assistant.bat`** (il ne modifie rien) : `outils\installation_ha.log` et `outils\diagnostic_ha.log` contiennent alors tout ce qu'il faut.
 > `demarrer_home_assistant.bat` ne sert que pour une installation VirtualBox : tu peux l'ignorer.
 
-## Étape 4 : installer HACS, le « magasin » d'extensions (10 min)
+## Étape 4 : ouvrir le Marketplace, le « magasin » d'extensions (5 min)
+
+> Depuis Home Assistant 2026.11, **HACS n'existe plus** : il est remplacé par le **Marketplace** intégré ([doc officielle](https://www.home-assistant.io/integrations/marketplace)). Rien à installer.
 
 1. Dans Home Assistant : clique sur ton profil (en bas à gauche) → active **« Mode avancé »**.
-2. Paramètres → **Applications** (anciennement « Modules complémentaires ») → Boutique → ⋮ → **Dépôts** → ajouter `https://github.com/hacs/addons`
-3. Installe le module **« Get HACS »**, démarre-le, attends qu'il ait fini (onglet Journal), puis **redémarre Home Assistant**.
-4. Paramètres → Appareils et services → **Ajouter une intégration → HACS**, puis suis la connexion GitHub (code à 8 caractères).
-5. Dans la boutique des Applications, installe aussi **« File editor »** et active « Afficher dans la barre latérale ».
+2. Paramètres → **Marketplace** → accepte l'avertissement affiché la première fois.
+3. Paramètres → **Applications** → Boutique → installe **« File editor »**, démarre-le et active « Afficher dans la barre latérale ».
 
 ## Étape 5 : connecter Conchita et Alexa (15 min)
 
-1. **HACS** → chercher **« Dreame Vacuum »** (auteur Tasshack) → Télécharger.
-2. **HACS** → chercher **« Alexa Media Player »** → Télécharger.
+1. **Marketplace** → chercher **« Dreame Vacuum »** (auteur Tasshack) → **Installer** → **Installer**.
+   *Introuvable ?* Marketplace → **Ajouter depuis un lien** (en haut à droite) → `Tasshack/dreame-vacuum` → Ajouter, puis Installer. (Il faut alors connecter GitHub : Paramètres → Appareils et services → Marketplace → ⋮ → Reconfigurer.)
+2. **Marketplace** → chercher **« Alexa Media Player »** → **Installer** → **Installer**.
 3. **Redémarre Home Assistant** (Paramètres → ⋮ → Redémarrer).
 4. Paramètres → Appareils et services → **Ajouter une intégration → Dreame Vacuum** :
    - type de compte : **Dreamehome**
