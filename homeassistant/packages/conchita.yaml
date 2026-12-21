@@ -1,5 +1,5 @@
 # =====================================================================
-#  CONCHITA WINS - package Home Assistant  (version 1.3.2)
+#  CONCHITA WINS - package Home Assistant  (version 1.4.0)
 #
 #  Lit les événements de l'intégration Dreame Vacuum (Tasshack) et
 #  fait des annonces sur les Echo via Alexa Media Player.
@@ -28,6 +28,22 @@ input_boolean:
   conchita_mode_secours:
     name: "Conchita - mode secours (voix Alexa, sans MP3)"
     icon: mdi:lifebuoy
+  conchita_phrases_pendant:
+    name: "Conchita - petites phrases pendant le ménage"
+    icon: mdi:comment-quote
+
+# Thème du ménage (1.4.0). "classique" = annonces d'avant la 1.4.0, à l'identique.
+# "aleatoire" = un thème tiré au hasard à chaque départ.
+input_select:
+  conchita_theme:
+    name: "Conchita - thème du ménage"
+    icon: mdi:drama-masks
+    options:
+      - classique
+      - aleatoire
+      - mortal_kombat
+      - creole
+      - baraki
 
 input_datetime:
   conchita_silence_debut:
@@ -47,6 +63,14 @@ input_text:
   conchita_echos_exclus:
     name: "Conchita - Echo à exclure (mots séparés par des virgules)"
     icon: mdi:speaker-off
+    max: 255
+  conchita_theme_en_cours:
+    name: "Conchita - thème du ménage en cours (auto)"
+    icon: mdi:drama-masks
+    max: 40
+  conchita_sons_joues:
+    name: "Conchita - phrases déjà dites ce ménage (auto)"
+    icon: mdi:playlist-check
     max: 255
 
 script:
@@ -71,6 +95,9 @@ script:
       simulation:
         description: "N'envoie rien, écrit seulement dans le journal"
         example: false
+      cible:
+        description: "Optionnel : un Echo précis (ignore les exclusions)"
+        example: "media_player.cuisine_echo_cuisine"
     variables:
       base: "{{ states('input_text.conchita_url_sons') | regex_replace('/+$', '') | trim }}"
       liste_sons: "{{ sons if sons is defined and sons is list else ([sons] if sons is defined and sons else []) }}"
@@ -82,6 +109,41 @@ script:
         fatality: "Fatality!"
         conchita_aide: "Conchita a besoin d'aide !"
         test: "Test. Conchita est prête."
+        mk_versus: "Conchita... versus... the dust! Fight!"
+        mk_final_round: "Final round... Fight!"
+        mk_toasty: "Toasty!"
+        mk_excellent: "Excellent!"
+        mk_combo: "Twenty hit combo!"
+        mk_get_over_here: "Get over here... dust bunny!"
+        mk_brutality: "Brutality!"
+        mk_outstanding: "Outstanding!"
+        mk_finish_it: "Finish it!"
+        mk_supreme_victory: "Supreme... victory!"
+        creole_cest_parti: "Allez, c'est partiiii ! Faut bien que ça se fasse, hein !"
+        creole_foulard: "Bon. Je mets mon foulard... et on y va, doudou !"
+        creole_terrible: "Oh la la la laaaa... c'est terrrrrible, terriiiible !"
+        creole_madonne: "Madonnnne... mais que c'est sale ici !"
+        creole_crasseux: "Vraiment... des crasseux dans cette maison. Des crasseux !"
+        creole_chante: "Nettoyééé... balayééé... astiquéééé... casa toujouuurs pimpaaante !"
+        creole_miettes: "Encore des miettes ! Qui c'est qui mange sur le canapé, hein ? Qui c'est ?"
+        creole_dos: "Aïe aïe aïe, mon dos... Personne m'aide dans cette maison, personne !"
+        creole_tapis: "Mais ça, c'est pas de la poussière... c'est un tapis !"
+        creole_chaussette: "Une chaussette ! Encore une chaussette ! Mais c'est pas possible, ça !"
+        creole_pieds: "Ti doudou, lève tes pieds ! Conchita passe !"
+        creole_fini: "Voilààà ! C'est propre ! Vous pouvez dire merci à Conchita !"
+        creole_impeccable: "Impeccaaable ! On peut manger par terre maintenant !"
+        creole_poubelle: "Et hop ! Tout à la poubelle ! Bon débarras !"
+        baraki_depart: "Allez, on y va, fieu ! On est à Charlerwè, ici, hein !"
+        baraki_training: "J'ai mis mon training, j'ai mis mes baskets... Han ouais, c'est parti !"
+        baraki_han_ouais: "Han ouais ! Han ouaaais, fieu !"
+        baraki_kette: "J'aime ta kette !"
+        baraki_crasse: "Oufti, c'est crasse, ici, hein ! C'est pas possible, ça, fieu !"
+        baraki_mfi: "Eh, m'fi, t'as vu toute cette poussière ? On dirait le parking du Cora, hein !"
+        baraki_pro: "Ça, c'est du travail de pro, hein, une fois ! Han ouais !"
+        baraki_jupiler: "Quand c'est fini, on va boire une petite Jupe, hein, fieu ?"
+        baraki_fini: "C'est propre, fieu ! On est des champions, nous autres !"
+        baraki_nickel: "Nickel chrome, une fois ! Han ouais !"
+        baraki_sac: "Hop, tout dans le sac poubelle ! Et pas le bleu, hein, le blanc !"
       secours: "{{ is_state('input_boolean.conchita_mode_secours', 'on') }}"
       ssml: >-
         {%- if secours -%}
@@ -100,12 +162,16 @@ script:
         {{- states('input_text.conchita_echos_exclus').split(',') | map('trim') | map('lower') | reject('eq', '') | list
            if states('input_text.conchita_echos_exclus') not in ['unknown', 'unavailable'] else [] -}}
       cibles: >-
+        {%- if cible is defined and cible -%}
+        {{- (cible if cible is list else [cible]) | list -}}
+        {%- else -%}
         {%- set ns = namespace(l=[]) -%}
         {%- for e in integration_entities('alexa_media') if e.startswith('media_player.') and states(e) not in ['unavailable', 'unknown'] -%}
           {%- set nom = (e ~ ' ' ~ (state_attr(e, 'friendly_name') | string)) | lower -%}
           {%- if exclus | select('in', nom) | list | count == 0 -%}{%- set ns.l = ns.l + [e] -%}{%- endif -%}
         {%- endfor -%}
         {{- ns.l -}}
+        {%- endif -%}
       autorise: "{{ (forcer | default(false)) or (is_state('input_boolean.conchita_sons', 'on') and not silence_actif) }}"
     sequence:
       - action: system_log.write
@@ -115,7 +181,7 @@ script:
           message: >-
             ANNONCE demandée | sons={{ liste_sons }} | texte='{{ texte_propre }}' | autorisée={{ autorise }}
             (sons_on={{ states('input_boolean.conchita_sons') }}, silence={{ silence_actif }}, forcer={{ forcer | default(false) }})
-            | cibles={{ cibles }} | exclus={{ exclus }} | base='{{ base }}' | simulation={{ simulation | default(false) }}
+            | cibles={{ cibles }} | exclus={{ exclus }} | cible_forcee='{{ cible | default('') }}' | base='{{ base }}' | simulation={{ simulation | default(false) }}
             | secours={{ secours }} | ssml={{ ssml }}
       - if:
           - condition: template
@@ -152,6 +218,185 @@ script:
           message: "ANNONCE envoyée à {{ cibles | count }} Echo : {{ cibles }}"
 
   # -------------------------------------------------------------------
+  # Thèmes (1.4.0) : choisit le son selon le thème du ménage en cours.
+  # moment : depart (tire aussi le thème), pendant, fin, vidage, ou
+  # "tout" (écoute de toute la banque d'un thème, un son après l'autre).
+  # La banque ci-dessous est la SEULE liste des sons par thème.
+  # -------------------------------------------------------------------
+  conchita_theme_son:
+    alias: "Conchita - son du thème"
+    icon: mdi:drama-masks
+    mode: queued
+    max: 10
+    fields:
+      moment:
+        description: "depart, pendant, fin, vidage ou tout"
+        example: "pendant"
+      parfait:
+        description: "Fin sans aucun problème pendant le cycle (ajoute le son de victoire parfaite)"
+        example: true
+      texte:
+        description: "Phrase optionnelle dite par Alexa après les sons"
+        example: ""
+      theme_force:
+        description: "Optionnel : impose un thème (sinon thème du ménage en cours)"
+        example: "creole"
+      cible:
+        description: "Optionnel : un Echo précis"
+        example: "media_player.cuisine_echo_cuisine"
+    variables:
+      themes_aleatoires: ["mortal_kombat", "creole", "baraki"]
+      banque:
+        classique:
+          depart: ["round_fight"]
+          pendant: []
+          fin: ["conchita_wins"]
+          fin_parfaite: ["flawless_victory"]
+          vidage: ["fatality"]
+        mortal_kombat:
+          depart: ["round_fight", "mk_versus", "mk_final_round"]
+          pendant: ["mk_toasty", "mk_excellent", "mk_combo", "mk_get_over_here", "mk_brutality", "mk_outstanding", "mk_finish_it"]
+          fin: ["conchita_wins"]
+          fin_parfaite: ["flawless_victory", "mk_supreme_victory"]
+          vidage: ["fatality"]
+        creole:
+          depart: ["creole_cest_parti", "creole_foulard"]
+          pendant: ["creole_terrible", "creole_madonne", "creole_crasseux", "creole_chante", "creole_miettes", "creole_dos", "creole_tapis", "creole_chaussette", "creole_pieds"]
+          fin: ["creole_fini"]
+          fin_parfaite: ["creole_impeccable"]
+          vidage: ["creole_poubelle"]
+        baraki:
+          depart: ["baraki_depart", "baraki_training"]
+          pendant: ["baraki_han_ouais", "baraki_kette", "baraki_crasse", "baraki_mfi", "baraki_pro", "baraki_jupiler"]
+          fin: ["baraki_fini"]
+          fin_parfaite: ["baraki_nickel"]
+          vidage: ["baraki_sac"]
+      le_moment: "{{ moment | default('') | string | lower | trim }}"
+      choix_theme: "{{ states('input_select.conchita_theme') }}"
+      en_cours: "{{ states('input_text.conchita_theme_en_cours') }}"
+      theme: >-
+        {%- set force = theme_force | default('') | string | lower | trim -%}
+        {%- if force in banque -%}{{ force }}
+        {%- elif le_moment == 'depart' -%}
+          {%- if choix_theme == 'aleatoire' -%}{{ themes_aleatoires | random }}
+          {%- elif choix_theme in banque -%}{{ choix_theme }}
+          {%- else -%}classique{%- endif -%}
+        {%- elif en_cours in banque -%}{{ en_cours }}
+        {%- else -%}classique{%- endif -%}
+      deja: >-
+        {%- set j = states('input_text.conchita_sons_joues') -%}
+        {{- [] if le_moment == 'depart' or j in ['unknown', 'unavailable', ''] else j.split(',') | map('trim') | reject('eq', '') | list -}}
+      liste: "{{ banque[theme].get(le_moment, []) if le_moment in ['depart', 'pendant', 'fin', 'vidage'] else [] }}"
+      candidats: >-
+        {%- set c = liste | reject('in', deja) | list -%}
+        {{- c if c | count > 0 else liste -}}
+      son: "{{ candidats | random if candidats | count > 0 else '' }}"
+      sons: >-
+        {%- if le_moment == 'tout' -%}
+          {%- set ns = namespace(l=[]) -%}
+          {%- for m in ['depart', 'pendant', 'fin', 'fin_parfaite', 'vidage'] -%}
+            {%- for x in banque[theme].get(m, []) if x not in ns.l -%}{%- set ns.l = ns.l + [x] -%}{%- endfor -%}
+          {%- endfor -%}
+          {{- ns.l -}}
+        {%- elif son == '' -%}{{- [] -}}
+        {%- elif le_moment == 'fin' and (parfait | default(false)) and banque[theme].get('fin_parfaite', []) | count > 0 -%}
+          {{- [son, banque[theme]['fin_parfaite'] | random] -}}
+        {%- else -%}{{- [son] -}}{%- endif -%}
+      la_cible: "{{ cible | default('') }}"
+    sequence:
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: >-
+            THEME moment={{ le_moment }} | theme={{ theme }} (réglage={{ choix_theme }}, en_cours={{ en_cours }}, force='{{ theme_force | default('') }}')
+            | candidats={{ candidats }} | deja={{ deja }} | sons={{ sons }} | parfait={{ parfait | default(false) }} | cible='{{ la_cible }}'
+      - if:
+          - condition: template
+            value_template: "{{ le_moment == 'depart' }}"
+        then:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.conchita_theme_en_cours
+            data:
+              value: "{{ theme }}"
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.conchita_sons_joues
+            data:
+              value: ""
+      - if:
+          - condition: template
+            value_template: "{{ sons | count == 0 }}"
+        then:
+          - stop: "Aucun son pour ce thème et ce moment"
+      - if:
+          - condition: template
+            value_template: "{{ le_moment == 'tout' }}"
+        then:
+          - repeat:
+              for_each: "{{ sons }}"
+              sequence:
+                - action: script.conchita_annonce
+                  data:
+                    sons: ["{{ repeat.item }}"]
+                    texte: "{{ repeat.item | replace('_', ' ') }}"
+                    forcer: true
+                    cible: "{{ la_cible }}"
+                - delay: "00:00:07"
+          - stop: "Écoute du thème terminée"
+      - if:
+          - condition: template
+            value_template: "{{ le_moment == 'pendant' }}"
+        then:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.conchita_sons_joues
+            data:
+              value: "{{ ((deja + [son])[-8:]) | join(',') }}"
+      - action: script.conchita_annonce
+        data:
+          sons: "{{ sons }}"
+          texte: "{{ texte | default('') }}"
+          cible: "{{ la_cible }}"
+
+  # -------------------------------------------------------------------
+  # Écouter tous les sons d'un thème (comme le diagnostic) :
+  # Outils de développement > Actions > "Conchita - écouter un thème".
+  # Chaque son est suivi de son nom dit par Alexa. Ignore le silence de nuit.
+  # -------------------------------------------------------------------
+  conchita_ecouter_theme:
+    alias: "Conchita - écouter un thème"
+    icon: mdi:headphones
+    mode: single
+    fields:
+      theme:
+        name: "Thème"
+        description: "Thème à écouter"
+        required: true
+        example: "creole"
+        selector:
+          select:
+            options: ["classique", "mortal_kombat", "creole", "baraki"]
+      echo:
+        name: "Echo"
+        description: "Optionnel : l'Echo où écouter (sinon tous les Echo non exclus)"
+        selector:
+          entity:
+            domain: media_player
+    sequence:
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: "ECOUTE thème={{ theme | default('') }} | echo='{{ echo | default('') }}'"
+      - action: script.conchita_theme_son
+        data:
+          moment: tout
+          theme_force: "{{ theme | default('classique') }}"
+          cible: "{{ echo | default('') }}"
+
+  # -------------------------------------------------------------------
   # Diagnostic complet : écrit TOUT l'état utile dans le journal
   # (Paramètres > Système > Journaux, chercher "conchita"), puis
   # joue le son de test sur chaque Echo, un par un, en disant son nom.
@@ -169,11 +414,13 @@ script:
           logger: conchita.trace
           level: warning
           message: >-
-            DIAGNOSTIC v1.3.2 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
+            DIAGNOSTIC v1.4.0 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
             | url_sons='{{ states('input_text.conchita_url_sons') }}' | sons={{ states('input_boolean.conchita_sons') }}
             | silence_nuit={{ states('input_boolean.conchita_silence_nuit') }} {{ states('input_datetime.conchita_silence_debut') }}->{{ states('input_datetime.conchita_silence_fin') }}
             | bilan={{ states('input_boolean.conchita_annoncer_bilan') }} | mouchard={{ states('input_boolean.conchita_mouchard') }}
             | erreur_cycle={{ states('input_boolean.conchita_erreur_cycle') }} | secours={{ states('input_boolean.conchita_mode_secours') }} | exclus='{{ states('input_text.conchita_echos_exclus') }}'
+            | theme={{ states('input_select.conchita_theme') }} | theme_en_cours={{ states('input_text.conchita_theme_en_cours') }}
+            | phrases_pendant={{ states('input_boolean.conchita_phrases_pendant') }} | deja_dites='{{ states('input_text.conchita_sons_joues') }}' | vacuum={{ states('vacuum.conchita') }}
       - action: system_log.write
         data:
           logger: conchita.trace
@@ -232,9 +479,10 @@ automation:
       - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.conchita_erreur_cycle
-      - action: script.conchita_annonce
+      # tire le thème du ménage (classique = "Round one, Fight!" comme avant)
+      - action: script.conchita_theme_son
         data:
-          sons: ["round_fight"]
+          moment: depart
 
   # ---------------- Fin d'un nettoyage complet ----------------
   - id: conchita_fin
@@ -249,10 +497,11 @@ automation:
       surface: "{{ trigger.event.data.cleaned_area | default(none) }}"
       duree: "{{ trigger.event.data.cleaning_time | default(none) }}"
     actions:
-      - action: script.conchita_annonce
+      # classique : "Conchita wins!" + "Flawless victory!" si aucun problème, comme avant
+      - action: script.conchita_theme_son
         data:
-          sons: >-
-            {{ ['conchita_wins'] + ([] if is_state('input_boolean.conchita_erreur_cycle', 'on') else ['flawless_victory']) }}
+          moment: fin
+          parfait: "{{ not is_state('input_boolean.conchita_erreur_cycle', 'on') }}"
           texte: >-
             {% if is_state('input_boolean.conchita_annoncer_bilan', 'on') and surface not in [none, '', 'None'] %}
             {{ surface }} mètres carrés{% if duree not in [none, '', 'None'] %} en {{ duree }} minutes{% endif %}.
@@ -298,9 +547,42 @@ automation:
         from: "active"
         to: "idle"
     actions:
-      - action: script.conchita_annonce
+      # classique : "Fatality!" comme avant
+      - action: script.conchita_theme_son
         data:
-          sons: ["fatality"]
+          moment: vidage
+
+  # ---------------- Petites phrases pendant le ménage (1.4.0) ----------------
+  # Toutes les 5 min pendant le nettoyage (après 3 min), une chance sur deux,
+  # jamais deux fois la même phrase dans un ménage. Rien en thème classique.
+  - id: conchita_pendant
+    alias: "Conchita - petites phrases pendant le ménage"
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.conchita_phrases_pendant
+        state: "on"
+      - condition: state
+        entity_id: vacuum.conchita
+        state: "cleaning"
+        for: "00:03:00"
+    variables:
+      tirage: "{{ range(100) | random }}"
+    actions:
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: "PENDANT tirage={{ tirage }} (phrase si < 50) | theme_en_cours={{ states('input_text.conchita_theme_en_cours') }}"
+      - condition: template
+        value_template: "{{ tirage | int < 50 }}"
+      - action: script.conchita_theme_son
+        data:
+          moment: pendant
 
   # ---------------- Mouchard : trace TOUT ce que fait Conchita ----------------
   - id: conchita_mouchard

@@ -9,6 +9,8 @@ Ton robot aspirateur Dreame X40 **Conchita** se fait annoncer sur tous tes Echo,
 | Vidage du bac par la base | « **Fatality!** » |
 | Robot bloqué / erreur | « Conchita a besoin d'aide ! » + la raison |
 
+**Thèmes (option)** : à chaque ménage, un thème au hasard ou choisi (Mortal Kombat, créole, baraki de Charleroi) avec ses propres sons, et des petites phrases pendant le nettoyage.
+
 **Garanties :**
 - **Aucune modification du robot** : pas de root, pas de firmware, la garantie est intacte. Home Assistant lit seulement l'état de Conchita depuis ton compte Dreamehome.
 - **Aucune régression** : l'appli Dreamehome et toutes les fonctions du X40 restent identiques.
@@ -36,7 +38,7 @@ tests/test_templates.py      tests automatiques des calculs du package
 
 ## Réglages dans Home Assistant (Paramètres → Entrées → « Conchita »)
 
-Sons on/off · silence de nuit avec horaires · annonce de la surface et de la durée · Echo à exclure · mouchard (traces détaillées) · mode secours (voix Alexa si les MP3 sont bloqués).
+Thème du ménage · petites phrases pendant le ménage · sons on/off · silence de nuit avec horaires · annonce de la surface et de la durée · Echo à exclure · mouchard (traces détaillées) · mode secours (voix Alexa si les MP3 sont bloqués).
 
 ## Diagnostic
 

@@ -1,5 +1,14 @@
 # Historique des versions
 
+## 1.4.0 (2026-12-21)
+- **Thèmes de ménage** : nouvelle entrée « Conchita - thème du ménage » : `classique` (par défaut, annonces **identiques** à la 1.3.2), `aleatoire` (un thème tiré au hasard à chaque départ), `mortal_kombat`, `creole`, `baraki` (Charleroi). Le thème tiré au départ sert pour tout le ménage : départ, petites phrases, fin, vidage. L'annonce d'erreur reste « Conchita a besoin d'aide ! » quel que soit le thème.
+- **Petites phrases pendant le ménage** (entrée « Conchita - petites phrases pendant le ménage », éteinte par défaut) : toutes les 5 min de nettoyage (après 3 min), une chance sur deux, jamais deux fois la même dans un ménage. Rien en thème classique.
+- **35 nouveaux sons** : 10 Mortal Kombat (Conchita combattante, « Toasty! »…), 14 créoles (« Madonnnne… que c'est sale ici ! »…), 11 baraki (« Han ouais ! »…). Voix générées (edge-tts), aucun extrait de jeu.
+- **Écouter un thème** : `script.conchita_ecouter_theme` joue tous les sons d'un thème, un par un, chacun suivi de son nom, sur un Echo au choix (ou tous).
+- `script.conchita_annonce` accepte un champ optionnel `cible` (un Echo précis). Sans ce champ, rien ne change.
+- Générateur de sons : ne régénère plus que les sons **nouveaux ou modifiés** (empreintes dans `outils/empreintes_sons.json`) : les sons déjà validés ne bougent pas. `--tout` pour tout refaire. Nouveaux réglages par son : `vitesse`, `hauteur`, `theme`, et effets `creole` et `aigu`.
+- Traces `conchita.trace` : `THEME …` (thème, candidats, sons choisis), `PENDANT tirage=…`, `ECOUTE …`, `cible_forcee` dans `ANNONCE`, et le diagnostic écrit thème, thème en cours, phrases déjà dites et état de `vacuum.conchita`.
+
 ## 1.3.2 (2026-12-20)
 - Correctif : depuis Home Assistant 2026.8, une installation neuve écoute sur le **port 80** (`http://homeassistant.local`) et plus sur 8123. L'installeur testait seulement 8123 et croyait Home Assistant éteint. Il teste maintenant 80 puis 8123, vérifie que c'est bien Home Assistant qui répond, et enregistre de préférence un nom stable (`homeassistant.mshome.net` ou `homeassistant.local`) plutôt qu'une IP.
 - Diagnostic : test des ports 80, 8123 et 4357 (page de surveillance).

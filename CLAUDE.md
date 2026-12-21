@@ -27,4 +27,5 @@
 ## Ajouter un son
 1. Ajouter une entrée dans `outils/sons.yaml` (id, texte, effet).
 2. Ajouter sa phrase dans `phrases_secours` de `conchita.yaml`.
-3. L'utiliser via `script.conchita_annonce` (`sons: ["mon_id"]`), régénérer, publier, vérifier.
+3. L'utiliser via `script.conchita_annonce` (`sons: ["mon_id"]`), ou l'ajouter dans la `banque` de `script.conchita_theme_son` (seule liste des sons par thème et par moment), régénérer, publier, vérifier.
+4. Le thème `classique` doit rester identique aux annonces d'avant la 1.4.0 (testé). `1_generer_sons.bat` ne refait que les sons nouveaux ou modifiés (`outils/empreintes_sons.json`).

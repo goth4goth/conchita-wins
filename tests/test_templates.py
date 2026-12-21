@@ -28,9 +28,9 @@ def faire_env(etats, maintenant, attrs=None):
     env.tests["list"] = lambda x: isinstance(x, list)  # test fourni par HA
     return env
 
-def calc_vars(env, ctx):
+def calc_vars(env, ctx, script="conchita_annonce"):
     out = dict(ctx)
-    for k, tpl in PKG["script"]["conchita_annonce"]["variables"].items():
+    for k, tpl in PKG["script"][script]["variables"].items():
         out[k] = ha_parse(env.from_string(tpl).render(**out)) if isinstance(tpl, str) else tpl
     return out
 
@@ -78,15 +78,72 @@ v5 = calc_vars(faire_env(e5, jour), {"sons": ["conchita_wins", "flawless_victory
 verif("mode secours : phrases Alexa", v5["ssml"], "Conchita wins! Flawless victory!  42 mètres carrés.")
 verif("mode normal : pas de secours", calc_vars(faire_env(base_etats, jour), {"sons": ["x"]})["secours"], False)
 
-# Automation de fin : liste des sons selon erreur pendant le cycle
+# Automation de fin : liste des sons selon erreur pendant le cycle (thème classique = comme avant 1.4.0)
 fin = next(a for a in PKG["automation"] if a["id"] == "conchita_fin")
-tpl_sons = fin["actions"][0]["data"]["sons"]; tpl_txt = fin["actions"][0]["data"]["texte"]
+tpl_parfait = fin["actions"][0]["data"]["parfait"]; tpl_txt = fin["actions"][0]["data"]["texte"]
+verif("fin appelle le script de thème", (fin["actions"][0]["action"], fin["actions"][0]["data"]["moment"]), ("script.conchita_theme_son", "fin"))
 for err, att in (("off", ["conchita_wins", "flawless_victory"]), ("on", ["conchita_wins"])):
-    env = faire_env(dict(base_etats, **{"input_boolean.conchita_erreur_cycle": err, "input_boolean.conchita_annoncer_bilan": "on"}), jour)
-    verif(f"fin avec erreur={err}", ha_parse(env.from_string(tpl_sons).render()), att)
+    et = dict(base_etats, **{"input_boolean.conchita_erreur_cycle": err, "input_boolean.conchita_annoncer_bilan": "on",
+                             "input_select.conchita_theme": "classique", "input_text.conchita_theme_en_cours": "classique"})
+    env = faire_env(et, jour)
+    parfait = ha_parse(env.from_string(tpl_parfait).render())
+    verif(f"fin avec erreur={err}", calc_vars(env, {"moment": "fin", "parfait": parfait}, "conchita_theme_son")["sons"], att)
 env = faire_env(dict(base_etats, **{"input_boolean.conchita_annoncer_bilan": "on"}), jour)
 verif("bilan", " ".join(env.from_string(tpl_txt).render(surface=42, duree=35).split()), "42 mètres carrés en 35 minutes.")
 verif("bilan sans données", env.from_string(tpl_txt).render(surface=None, duree=None).strip(), "")
+
+# ---------------- Thèmes (1.4.0) ----------------
+import random as _r
+SONS_YAML = yaml.safe_load((Path(__file__).parent.parent / "outils/sons.yaml").read_text(encoding="utf-8"))
+ids_yaml = {x["id"] for x in SONS_YAML["sons"]}
+TS = PKG["script"]["conchita_theme_son"]["variables"]
+banque = TS["banque"]; secours = PKG["script"]["conchita_annonce"]["variables"]["phrases_secours"]
+tous = {x for t in banque.values() for l in t.values() for x in l}
+verif("banque : tous les sons existent dans sons.yaml", sorted(tous - ids_yaml), [])
+verif("banque : tous les sons ont une phrase de secours", sorted(tous - set(secours)), [])
+verif("sons.yaml : tous les sons ont une phrase de secours", sorted(ids_yaml - set(secours)), [])
+verif("thèmes aléatoires = thèmes de la banque (hors classique)", sorted(TS["themes_aleatoires"]), sorted(k for k in banque if k != "classique"))
+verif("classique identique à la 1.3.2", banque["classique"], {"depart": ["round_fight"], "pendant": [], "fin": ["conchita_wins"], "fin_parfaite": ["flawless_victory"], "vidage": ["fatality"]})
+opts = PKG["input_select"]["conchita_theme"]["options"]
+verif("réglage : classique en premier (valeur à la création = comme avant)", opts[0], "classique")
+verif("réglage : chaque option est un thème ou aleatoire", sorted(set(opts) - set(banque)), ["aleatoire"])
+ec = PKG["script"]["conchita_ecouter_theme"]["fields"]["theme"]["selector"]["select"]["options"]
+verif("écoute : tous les thèmes proposés", sorted(ec), sorted(banque))
+
+def th(etats_sup, ctx):
+    et = dict(base_etats, **etats_sup)
+    return calc_vars(faire_env(et, jour), ctx, "conchita_theme_son")
+
+for m, att in (("depart", ["round_fight"]), ("vidage", ["fatality"]), ("pendant", [])):
+    verif(f"classique {m}", th({"input_select.conchita_theme": "classique"} if m == "depart" else {"input_text.conchita_theme_en_cours": "classique"}, {"moment": m})["sons"], att)
+verif("thème en cours inconnu -> classique", th({"input_text.conchita_theme_en_cours": "unknown"}, {"moment": "vidage"})["theme"], "classique")
+verif("réglage absent au départ -> classique", th({}, {"moment": "depart"})["theme"], "classique")
+_r.seed(1); vus = {th({"input_select.conchita_theme": "aleatoire"}, {"moment": "depart"})["theme"] for _ in range(60)}
+verif("aléatoire : tire parmi les 3 thèmes", sorted(vus), sorted(TS["themes_aleatoires"]))
+v = th({"input_select.conchita_theme": "creole"}, {"moment": "depart"})
+verif("départ créole", (v["theme"], v["sons"][0] in banque["creole"]["depart"], v["deja"]), ("creole", True, []))
+verif("le départ ignore le thème en cours précédent", th({"input_select.conchita_theme": "baraki", "input_text.conchita_theme_en_cours": "creole"}, {"moment": "depart"})["theme"], "baraki")
+pend = banque["creole"]["pendant"]
+v = th({"input_text.conchita_theme_en_cours": "creole", "input_text.conchita_sons_joues": ",".join(pend[:-1])}, {"moment": "pendant"})
+verif("pendant : pas de répétition", v["sons"], [pend[-1]])
+v = th({"input_text.conchita_theme_en_cours": "creole", "input_text.conchita_sons_joues": ",".join(pend)}, {"moment": "pendant"})
+verif("pendant : tout dit -> on recommence", v["sons"][0] in pend, True)
+v = th({"input_text.conchita_theme_en_cours": "mortal_kombat"}, {"moment": "fin", "parfait": True})
+verif("fin parfaite MK", (v["sons"][0], v["sons"][1] in banque["mortal_kombat"]["fin_parfaite"]), ("conchita_wins", True))
+verif("fin non parfaite baraki", th({"input_text.conchita_theme_en_cours": "baraki"}, {"moment": "fin", "parfait": False})["sons"], ["baraki_fini"])
+v = th({"input_text.conchita_theme_en_cours": "classique"}, {"moment": "tout", "theme_force": "baraki", "cible": "media_player.x"})
+verif("écoute baraki : tous les sons, sans doublon", (sorted(v["sons"]), len(v["sons"]) == len(set(v["sons"]))), (sorted({x for l in banque["baraki"].values() for x in l}), True))
+verif("écoute : cible transmise", v["la_cible"], "media_player.x")
+verif("moment inconnu -> rien", th({"input_text.conchita_theme_en_cours": "creole"}, {"moment": "nimporte"})["sons"], [])
+verif("annonce : cible forcée ignore les exclusions", calc_vars(faire_env(base_etats, jour), {"sons": ["x"], "cible": "media_player.echo_dot_chambre"})["cibles"], ["media_player.echo_dot_chambre"])
+verif("annonce : cible vide -> Echo normaux", calc_vars(faire_env(base_etats, jour), {"sons": ["x"], "cible": ""})["cibles"], ["media_player.echo_show_salon", "media_player.echo_dot_cuisine"])
+verif("annonce : max 5 sons par annonce respecté (fin = 2)", len(th({"input_text.conchita_theme_en_cours": "creole"}, {"moment": "fin", "parfait": True})["sons"]) <= 5, True)
+dep = next(a for a in PKG["automation"] if a["id"] == "conchita_depart")
+verif("départ : erreur remise à zéro puis thème", [a["action"] for a in dep["actions"]], ["input_boolean.turn_off", "script.conchita_theme_son"])
+fat = next(a for a in PKG["automation"] if a["id"] == "conchita_fatality")
+verif("vidage : déclencheur inchangé", (fat["triggers"][0]["entity_id"], fat["triggers"][0]["from"], fat["triggers"][0]["to"]), ("sensor.conchita_auto_empty_status", "active", "idle"))
+err = next(a for a in PKG["automation"] if a["id"] == "conchita_erreur")
+verif("erreur : inchangée (conchita_aide)", err["actions"][1]["data"]["sons"], ["conchita_aide"])
 
 # Tous les templates du fichier compilent
 n = 0

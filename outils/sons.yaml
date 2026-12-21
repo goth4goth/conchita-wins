@@ -11,6 +11,11 @@ url_publique: "https://goth4goth.github.io/conchita-wins/sons"
 # Voix gratuites Microsoft (edge-tts). Liste complète : edge-tts --list-voices
 voix_defaut: "en-US-ChristopherNeural"
 
+# Champs d'un son : id, texte, effet (annonceur / creole / aigu / aucun),
+# voix (optionnel), vitesse (ex. "-12%") et hauteur (ex. "-8Hz") optionnelles,
+# theme (classique / mortal_kombat / creole, pour la page d'écoute), quand.
+# Un son n'est régénéré que si l'un de ces champs change (ou avec --tout).
+
 sons:
   # id = nom du fichier (sans .mp3), utilisé tel quel dans Home Assistant
   - id: round_fight
@@ -43,3 +48,304 @@ sons:
     texte: "Test. Conchita is ready."
     effet: annonceur
     quand: "Script de diagnostic"
+
+  # ===================================================================
+  #  THÈME MORTAL KOMBAT (1.4.0) : Conchita est une combattante.
+  #  Le thème réutilise aussi round_fight, conchita_wins,
+  #  flawless_victory et fatality ci-dessus.
+  # ===================================================================
+  - id: mk_versus
+    texte: "Conchita... versus... the dust! Fight!"
+    effet: annonceur
+    theme: mortal_kombat
+    quand: "Départ (thème Mortal Kombat)"
+
+  - id: mk_final_round
+    texte: "Final round... Fight!"
+    effet: annonceur
+    theme: mortal_kombat
+    quand: "Départ (thème Mortal Kombat)"
+
+  - id: mk_toasty
+    texte: "Toasty!"
+    voix: "en-US-GuyNeural"
+    effet: aigu
+    vitesse: "+10%"
+    hauteur: "+0Hz"
+    theme: mortal_kombat
+    quand: "Pendant le ménage (thème Mortal Kombat)"
+
+  - id: mk_excellent
+    texte: "Excellent!"
+    effet: annonceur
+    theme: mortal_kombat
+    quand: "Pendant le ménage (thème Mortal Kombat)"
+
+  - id: mk_combo
+    texte: "Twenty hit combo!"
+    effet: annonceur
+    theme: mortal_kombat
+    quand: "Pendant le ménage (thème Mortal Kombat)"
+
+  - id: mk_get_over_here
+    texte: "Get over here... dust bunny!"
+    effet: annonceur
+    theme: mortal_kombat
+    quand: "Pendant le ménage (thème Mortal Kombat)"
+
+  - id: mk_brutality
+    texte: "Brutality!"
+    effet: annonceur
+    theme: mortal_kombat
+    quand: "Pendant le ménage (thème Mortal Kombat)"
+
+  - id: mk_outstanding
+    texte: "Outstanding!"
+    effet: annonceur
+    theme: mortal_kombat
+    quand: "Pendant le ménage (thème Mortal Kombat)"
+
+  - id: mk_finish_it
+    texte: "Finish it!"
+    effet: annonceur
+    theme: mortal_kombat
+    quand: "Pendant le ménage (thème Mortal Kombat)"
+
+  - id: mk_supreme_victory
+    texte: "Supreme... victory!"
+    effet: annonceur
+    theme: mortal_kombat
+    quand: "Fin parfaite, en alternance avec Flawless (thème Mortal Kombat)"
+
+  # ===================================================================
+  #  THÈME CRÉOLE (1.4.0) : Conchita la mama qui râle en chantant.
+  #  Voix française + orthographe étirée pour l'accent chantant.
+  # ===================================================================
+  - id: creole_cest_parti
+    texte: "Allez, c'est partiiii ! Faut bien que ça se fasse, hein !"
+    voix: "fr-FR-DeniseNeural"
+    effet: creole
+    vitesse: "-8%"
+    hauteur: "+0Hz"
+    theme: creole
+    quand: "Départ (thème créole)"
+
+  - id: creole_foulard
+    texte: "Bon. Je mets mon foulard... et on y va, doudou !"
+    voix: "fr-FR-DeniseNeural"
+    effet: creole
+    vitesse: "-8%"
+    hauteur: "+0Hz"
+    theme: creole
+    quand: "Départ (thème créole)"
+
+  - id: creole_terrible
+    texte: "Oh la la la laaaa... c'est terrrrrible, terriiiible !"
+    voix: "fr-FR-DeniseNeural"
+    effet: creole
+    vitesse: "-12%"
+    hauteur: "+0Hz"
+    theme: creole
+    quand: "Pendant le ménage (thème créole)"
+
+  - id: creole_madonne
+    texte: "Madonnnne... mais que c'est sale ici !"
+    voix: "fr-FR-DeniseNeural"
+    effet: creole
+    vitesse: "-10%"
+    hauteur: "+0Hz"
+    theme: creole
+    quand: "Pendant le ménage (thème créole)"
+
+  - id: creole_crasseux
+    texte: "Vraiment... des crasseux dans cette maison. Des crasseux !"
+    voix: "fr-FR-DeniseNeural"
+    effet: creole
+    vitesse: "-8%"
+    hauteur: "+0Hz"
+    theme: creole
+    quand: "Pendant le ménage (thème créole)"
+
+  - id: creole_chante
+    texte: "Nettoyééé... balayééé... astiquéééé... casa toujouuurs pimpaaante !"
+    voix: "fr-FR-DeniseNeural"
+    effet: creole
+    vitesse: "-15%"
+    hauteur: "+0Hz"
+    theme: creole
+    quand: "Pendant le ménage (thème créole)"
+
+  - id: creole_miettes
+    texte: "Encore des miettes ! Qui c'est qui mange sur le canapé, hein ? Qui c'est ?"
+    voix: "fr-FR-DeniseNeural"
+    effet: creole
+    vitesse: "-5%"
+    hauteur: "+0Hz"
+    theme: creole
+    quand: "Pendant le ménage (thème créole)"
+
+  - id: creole_dos
+    texte: "Aïe aïe aïe, mon dos... Personne m'aide dans cette maison, personne !"
+    voix: "fr-FR-DeniseNeural"
+    effet: creole
+    vitesse: "-8%"
+    hauteur: "+0Hz"
+    theme: creole
+    quand: "Pendant le ménage (thème créole)"
+
+  - id: creole_tapis
+    texte: "Mais ça, c'est pas de la poussière... c'est un tapis !"
+    voix: "fr-FR-DeniseNeural"
+    effet: creole
+    vitesse: "-8%"
+    hauteur: "+0Hz"
+    theme: creole
+    quand: "Pendant le ménage (thème créole)"
+
+  - id: creole_chaussette
+    texte: "Une chaussette ! Encore une chaussette ! Mais c'est pas possible, ça !"
+    voix: "fr-FR-DeniseNeural"
+    effet: creole
+    vitesse: "-5%"
+    hauteur: "+0Hz"
+    theme: creole
+    quand: "Pendant le ménage (thème créole)"
+
+  - id: creole_pieds
+    texte: "Ti doudou, lève tes pieds ! Conchita passe !"
+    voix: "fr-FR-DeniseNeural"
+    effet: creole
+    vitesse: "-5%"
+    hauteur: "+0Hz"
+    theme: creole
+    quand: "Pendant le ménage (thème créole)"
+
+  - id: creole_fini
+    texte: "Voilààà ! C'est propre ! Vous pouvez dire merci à Conchita !"
+    voix: "fr-FR-DeniseNeural"
+    effet: creole
+    vitesse: "-8%"
+    hauteur: "+0Hz"
+    theme: creole
+    quand: "Fin du ménage (thème créole)"
+
+  - id: creole_impeccable
+    texte: "Impeccaaable ! On peut manger par terre maintenant !"
+    voix: "fr-FR-DeniseNeural"
+    effet: creole
+    vitesse: "-8%"
+    hauteur: "+0Hz"
+    theme: creole
+    quand: "Fin parfaite, sans problème pendant le cycle (thème créole)"
+
+  - id: creole_poubelle
+    texte: "Et hop ! Tout à la poubelle ! Bon débarras !"
+    voix: "fr-FR-DeniseNeural"
+    effet: creole
+    vitesse: "-5%"
+    hauteur: "+0Hz"
+    theme: creole
+    quand: "Vidage du bac (thème créole)"
+
+  # ===================================================================
+  #  THÈME BARAKI DE CHARLEROI (1.4.0) : Conchita en training, accent
+  #  carolo. Voix belge + orthographe à l'oreille.
+  # ===================================================================
+  - id: baraki_depart
+    texte: "Allez, on y va, fieu ! On est à Charlerwè, ici, hein !"
+    voix: "fr-BE-GerardNeural"
+    effet: aucun
+    vitesse: "-5%"
+    hauteur: "-4Hz"
+    theme: baraki
+    quand: "Départ (thème baraki)"
+
+  - id: baraki_training
+    texte: "J'ai mis mon training, j'ai mis mes baskets... Han ouais, c'est parti !"
+    voix: "fr-BE-GerardNeural"
+    effet: aucun
+    vitesse: "-5%"
+    hauteur: "-4Hz"
+    theme: baraki
+    quand: "Départ (thème baraki)"
+
+  - id: baraki_han_ouais
+    texte: "Han ouais ! Han ouaaais, fieu !"
+    voix: "fr-BE-GerardNeural"
+    effet: aucun
+    vitesse: "-10%"
+    hauteur: "-4Hz"
+    theme: baraki
+    quand: "Pendant le ménage (thème baraki)"
+
+  - id: baraki_kette
+    texte: "J'aime ta kette !"
+    voix: "fr-BE-GerardNeural"
+    effet: aucun
+    vitesse: "-10%"
+    hauteur: "-4Hz"
+    theme: baraki
+    quand: "Pendant le ménage (thème baraki)"
+
+  - id: baraki_crasse
+    texte: "Oufti, c'est crasse, ici, hein ! C'est pas possible, ça, fieu !"
+    voix: "fr-BE-GerardNeural"
+    effet: aucun
+    vitesse: "-5%"
+    hauteur: "-4Hz"
+    theme: baraki
+    quand: "Pendant le ménage (thème baraki)"
+
+  - id: baraki_mfi
+    texte: "Eh, m'fi, t'as vu toute cette poussière ? On dirait le parking du Cora, hein !"
+    voix: "fr-BE-GerardNeural"
+    effet: aucun
+    vitesse: "-5%"
+    hauteur: "-4Hz"
+    theme: baraki
+    quand: "Pendant le ménage (thème baraki)"
+
+  - id: baraki_pro
+    texte: "Ça, c'est du travail de pro, hein, une fois ! Han ouais !"
+    voix: "fr-BE-GerardNeural"
+    effet: aucun
+    vitesse: "-5%"
+    hauteur: "-4Hz"
+    theme: baraki
+    quand: "Pendant le ménage (thème baraki)"
+
+  - id: baraki_jupiler
+    texte: "Quand c'est fini, on va boire une petite Jupe, hein, fieu ?"
+    voix: "fr-BE-GerardNeural"
+    effet: aucun
+    vitesse: "-5%"
+    hauteur: "-4Hz"
+    theme: baraki
+    quand: "Pendant le ménage (thème baraki)"
+
+  - id: baraki_fini
+    texte: "C'est propre, fieu ! On est des champions, nous autres !"
+    voix: "fr-BE-GerardNeural"
+    effet: aucun
+    vitesse: "-5%"
+    hauteur: "-4Hz"
+    theme: baraki
+    quand: "Fin du ménage (thème baraki)"
+
+  - id: baraki_nickel
+    texte: "Nickel chrome, une fois ! Han ouais !"
+    voix: "fr-BE-GerardNeural"
+    effet: aucun
+    vitesse: "-5%"
+    hauteur: "-4Hz"
+    theme: baraki
+    quand: "Fin parfaite, sans problème pendant le cycle (thème baraki)"
+
+  - id: baraki_sac
+    texte: "Hop, tout dans le sac poubelle ! Et pas le bleu, hein, le blanc !"
+    voix: "fr-BE-GerardNeural"
+    effet: aucun
+    vitesse: "-5%"
+    hauteur: "-4Hz"
+    theme: baraki
+    quand: "Vidage du bac (thème baraki)"
