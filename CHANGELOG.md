@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 1.6.0 (2026-12-21)
+- **Thème Livi** : extraits audio de Livi (Bonsoir, Franchement, Pa pa paaa, Partage de la passion, Merciiii, Merci beaucoup, Très touchant), joués **tels quels** depuis `enregistrements/livi_*.mp3` (format Alexa, aucune voix clonée). Ajouté au réglage « thème du ménage », au tirage aléatoire et à « écouter un thème ». À publier seulement avec l'accord de Livi pour cet usage.
+
 ## 1.5.0 (2026-12-21)
 - **Clonage de voix local, gratuit** : nouveau `6_cloner_voix.bat`. Dépose un extrait de 15 à 30 s de ta voix (ou d'une personne d'accord) avec l'accent, `enregistrements/modele_creole.m4a` et/ou `enregistrements/modele_baraki.m4a` : toutes les phrases du thème sont générées avec cette voix (modèle XTTS v2, sur le processeur du PC, licence non commerciale = usage privé) dans `enregistrements/clones/`. Puis `1_generer_sons.bat` les convertit au format Alexa.
 - Priorité : **vrai enregistrement > voix clonée > voix générée**. Supprimer un clone ou un enregistrement fait revenir le niveau suivant.

@@ -349,3 +349,72 @@ sons:
     hauteur: "-4Hz"
     theme: baraki
     quand: "Vidage du bac (thème baraki)"
+
+  # ===================================================================
+  #  THÈME LIVI (1.6.0) : extraits audio de Livi (Livi_LaDouceur), joués
+  #  TELS QUELS depuis enregistrements/livi_*.mp3 (accord de Livi requis
+  #  avant publication). Le texte sert seulement au mode secours et de
+  #  repli si l'extrait manque.
+  # ===================================================================
+  - id: livi_bonsoir
+    texte: "Bonsoir !"
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: livi
+    quand: "Départ (thème Livi)"
+
+  - id: livi_franchement
+    texte: "Franchement !"
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: livi
+    quand: "Pendant le ménage (thème Livi)"
+
+  - id: livi_pa_pa_pa
+    texte: "Pa pa paaa, pa papa !"
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: livi
+    quand: "Pendant le ménage (thème Livi)"
+
+  - id: livi_partage_passion
+    texte: "Partage de la passion !"
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: livi
+    quand: "Pendant le ménage (thème Livi)"
+
+  - id: livi_merci
+    texte: "Merciiii !"
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: livi
+    quand: "Fin du ménage (thème Livi)"
+
+  - id: livi_merci_beaucoup
+    texte: "Merci beaucoup !"
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: livi
+    quand: "Fin parfaite (thème Livi)"
+
+  - id: livi_tres_touchant
+    texte: "Très touchant."
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: livi
+    quand: "Vidage du bac (thème Livi)"

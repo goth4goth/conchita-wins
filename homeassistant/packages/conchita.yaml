@@ -1,5 +1,5 @@
 # =====================================================================
-#  CONCHITA WINS - package Home Assistant  (version 1.5.0)
+#  CONCHITA WINS - package Home Assistant  (version 1.6.0)
 #
 #  Lit les événements de l'intégration Dreame Vacuum (Tasshack) et
 #  fait des annonces sur les Echo via Alexa Media Player.
@@ -44,6 +44,7 @@ input_select:
       - mortal_kombat
       - creole
       - baraki
+      - livi
 
 input_datetime:
   conchita_silence_debut:
@@ -144,6 +145,13 @@ script:
         baraki_fini: "C'est propre, fieu ! On est des champions, nous autres !"
         baraki_nickel: "Nickel chrome, une fois ! Han ouais !"
         baraki_sac: "Hop, tout dans le sac poubelle ! Et pas le bleu, hein, le blanc !"
+        livi_bonsoir: "Bonsoir !"
+        livi_franchement: "Franchement !"
+        livi_pa_pa_pa: "Pa pa paaa, pa papa !"
+        livi_partage_passion: "Partage de la passion !"
+        livi_merci: "Merciiii !"
+        livi_merci_beaucoup: "Merci beaucoup !"
+        livi_tres_touchant: "Très touchant."
       secours: "{{ is_state('input_boolean.conchita_mode_secours', 'on') }}"
       ssml: >-
         {%- if secours -%}
@@ -245,7 +253,7 @@ script:
         description: "Optionnel : un Echo précis"
         example: "media_player.cuisine_echo_cuisine"
     variables:
-      themes_aleatoires: ["mortal_kombat", "creole", "baraki"]
+      themes_aleatoires: ["mortal_kombat", "creole", "baraki", "livi"]
       banque:
         classique:
           depart: ["round_fight"]
@@ -271,6 +279,12 @@ script:
           fin: ["baraki_fini"]
           fin_parfaite: ["baraki_nickel"]
           vidage: ["baraki_sac"]
+        livi:
+          depart: ["livi_bonsoir"]
+          pendant: ["livi_franchement", "livi_pa_pa_pa", "livi_partage_passion"]
+          fin: ["livi_merci"]
+          fin_parfaite: ["livi_merci_beaucoup"]
+          vidage: ["livi_tres_touchant"]
       le_moment: "{{ moment | default('') | string | lower | trim }}"
       choix_theme: "{{ states('input_select.conchita_theme') }}"
       en_cours: "{{ states('input_text.conchita_theme_en_cours') }}"
@@ -377,7 +391,7 @@ script:
         example: "creole"
         selector:
           select:
-            options: ["classique", "mortal_kombat", "creole", "baraki"]
+            options: ["classique", "mortal_kombat", "creole", "baraki", "livi"]
       echo:
         name: "Echo"
         description: "Optionnel : l'Echo où écouter (sinon tous les Echo non exclus)"
@@ -414,7 +428,7 @@ script:
           logger: conchita.trace
           level: warning
           message: >-
-            DIAGNOSTIC v1.5.0 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
+            DIAGNOSTIC v1.6.0 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
             | url_sons='{{ states('input_text.conchita_url_sons') }}' | sons={{ states('input_boolean.conchita_sons') }}
             | silence_nuit={{ states('input_boolean.conchita_silence_nuit') }} {{ states('input_datetime.conchita_silence_debut') }}->{{ states('input_datetime.conchita_silence_fin') }}
             | bilan={{ states('input_boolean.conchita_annoncer_bilan') }} | mouchard={{ states('input_boolean.conchita_mouchard') }}
