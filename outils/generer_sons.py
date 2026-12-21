@@ -15,6 +15,12 @@ Usage :
 Un son n'est régénéré que si son MP3 manque ou si un de ses réglages (texte,
 voix, effet, vitesse, hauteur) a changé : les sons déjà validés ne bougent pas.
 Les empreintes sont gardées dans outils/empreintes_sons.json.
+
+Enregistrements maison (vrais accents) : dépose un fichier audio nommé comme
+l'id du son dans le dossier enregistrements/ (ex. enregistrements/creole_madonne.m4a,
+mémo vocal du téléphone, WhatsApp, etc.). Il remplace alors la voix générée :
+silences du début et de la fin coupés, volume réglé, format Alexa.
+La liste des phrases à enregistrer est écrite dans enregistrements/A_ENREGISTRER.txt.
 """
 from __future__ import annotations
 
@@ -35,6 +41,8 @@ RACINE = Path(__file__).resolve().parent.parent
 CONFIG = Path(__file__).resolve().parent / "sons.yaml"
 SORTIE = RACINE / "docs" / "sons"
 EMPREINTES = Path(__file__).resolve().parent / "empreintes_sons.json"
+ENREGISTREMENTS = RACINE / "enregistrements"
+EXTENSIONS_AUDIO = (".m4a", ".mp3", ".wav", ".ogg", ".opus", ".aac", ".webm", ".flac", ".mp4", ".3gp", ".amr", ".wma")
 VITESSE_DEFAUT = "-12%"
 HAUTEUR_DEFAUT = "-8Hz"
 
@@ -72,6 +80,47 @@ def empreinte(s: dict, voix: str, moteur: str) -> str:
         "moteur": moteur,
     }
     return hashlib.sha1(json.dumps(cle, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
+
+
+def trouver_enregistrement(sid: str) -> Path | None:
+    """Fichier audio enregistré à la maison pour ce son (nom = id, extension libre)."""
+    if not ENREGISTREMENTS.is_dir():
+        return None
+    for f in sorted(ENREGISTREMENTS.iterdir()):
+        if f.is_file() and f.stem.lower() == sid.lower() and f.suffix.lower() in EXTENSIONS_AUDIO:
+            return f
+    return None
+
+
+def preparer_enregistrement(ffmpeg: str, source: Path, sortie_wav: Path) -> None:
+    """Mono, coupe les silences du début et de la fin, filtre le souffle grave."""
+    coupe = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08"
+    lancer([ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(source), "-vn",
+            "-af", f"aresample=44100,aformat=channel_layouts=mono,highpass=f=70,{coupe},areverse,{coupe},areverse",
+            str(sortie_wav)])
+
+
+def ecrire_liste_a_enregistrer(conf: dict) -> None:
+    ENREGISTREMENTS.mkdir(exist_ok=True)
+    lignes = [
+        "PHRASES A ENREGISTRER (vrais accents)",
+        "=====================================",
+        "1. Enregistre la phrase avec ton téléphone (dictaphone, mémo vocal, WhatsApp...).",
+        "2. Nomme le fichier exactement comme l'id (ex. creole_madonne.m4a) et mets-le dans ce dossier.",
+        "3. Relance 1_generer_sons.bat : seuls les sons enregistrés ou modifiés sont refaits.",
+        "Tu peux changer les mots en enregistrant : le texte ci-dessous n'est qu'une idée.",
+        "Pour revenir à la voix générée : supprime le fichier enregistré et relance le .bat.",
+        "",
+    ]
+    theme_prec = None
+    for s in sorted(conf["sons"], key=lambda x: x.get("theme", "classique")):
+        theme = s.get("theme", "classique")
+        if theme != theme_prec:
+            lignes += ["", f"--- {theme.upper()} ---"]
+            theme_prec = theme
+        etat = "ENREGISTRÉ" if trouver_enregistrement(s["id"]) else "voix générée"
+        lignes.append(f"[{etat:<12}] {s['id']:<20} {s['texte']}")
+    (ENREGISTREMENTS / "A_ENREGISTRER.txt").write_text("\n".join(lignes) + "\n", encoding="utf-8")
 
 
 async def tts_edge(texte: str, voix: str, chemin: Path,
@@ -203,15 +252,25 @@ def main() -> int:
             hauteur = s.get("hauteur", HAUTEUR_DEFAUT)
             final = SORTIE / f"{s['id']}.mp3"
             moteur_voulu = "espeak-ng" if args.hors_ligne else "edge-tts"
+            enreg = trouver_enregistrement(s["id"])
+            if enreg:
+                moteur_voulu = "enregistrement:" + hashlib.md5(enreg.read_bytes()).hexdigest()[:12]
             if (not args.tout and not args.seulement and final.exists()
                     and empreintes.get(s["id"]) == empreinte(s, voix, moteur_voulu)):
                 inchanges += 1
                 continue
             brut = Path(tmp) / f"{s['id']}_brut.{'wav' if args.hors_ligne else 'mp3'}"
-            print(f"- {s['id']:<18} « {s['texte']} » ({'espeak-ng' if args.hors_ligne else voix}) ... ", end="", flush=True)
+            source = f"enregistrement {enreg.name}" if enreg else ("espeak-ng" if args.hors_ligne else voix)
+            print(f"- {s['id']:<18} « {s['texte']} » ({source}) ... ", end="", flush=True)
             try:
                 moteur = moteur_voulu
-                if args.hors_ligne:
+                effet = s.get("effet", "annonceur")
+                if enreg:
+                    brut = Path(tmp) / f"{s['id']}_enreg.wav"
+                    preparer_enregistrement(ffmpeg, enreg, brut)
+                    # voix réelle : pas de voix grave/aiguë artificielle ; l'annonceur garde son arène
+                    effet = s.get("effet_enregistrement", "annonceur" if effet == "annonceur" else "aucun")
+                elif args.hors_ligne:
                     tts_espeak(s["texte"], voix, brut)
                 else:
                     try:
@@ -221,7 +280,7 @@ def main() -> int:
                         brut = brut.with_suffix(".wav")
                         tts_espeak(s["texte"], voix, brut)
                         moteur = "espeak-ng"
-                appliquer_effet(ffmpeg, brut, final, s.get("effet", "annonceur"))
+                appliquer_effet(ffmpeg, brut, final, effet)
                 d = duree(ffmpeg, final)
                 if d > ALEXA_DUREE_MAX:
                     raise RuntimeError(f"trop long pour Alexa ({d:.1f}s > {ALEXA_DUREE_MAX}s)")
@@ -236,7 +295,9 @@ def main() -> int:
         print(f"{inchanges} son(s) inchangé(s) conservé(s) tel(s) quel(s) (--tout pour tout refaire).")
 
     ecrire_index(conf)
+    ecrire_liste_a_enregistrer(conf)
     print(f"\nSons écrits dans : {SORTIE}")
+    print(f"Phrases à enregistrer (vrais accents) : {ENREGISTREMENTS / 'A_ENREGISTRER.txt'}")
     print("Écoute-les, puis publie le dossier sur GitHub (voir GUIDE.md, étape 2).")
     return 1 if erreurs else 0
 

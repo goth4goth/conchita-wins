@@ -145,6 +145,24 @@ verif("vidage : déclencheur inchangé", (fat["triggers"][0]["entity_id"], fat["
 err = next(a for a in PKG["automation"] if a["id"] == "conchita_erreur")
 verif("erreur : inchangée (conchita_aide)", err["actions"][1]["data"]["sons"], ["conchita_aide"])
 
+# ---------------- Enregistrements maison (1.4.1) ----------------
+import importlib.util, tempfile
+spec = importlib.util.spec_from_file_location("gen", Path(__file__).parent.parent / "outils/generer_sons.py")
+gen = importlib.util.module_from_spec(spec); spec.loader.exec_module(gen)
+with tempfile.TemporaryDirectory() as d:
+    gen.ENREGISTREMENTS = Path(d)
+    verif("pas d'enregistrement -> voix générée", gen.trouver_enregistrement("creole_madonne"), None)
+    (Path(d) / "Creole_Madonne.M4A").write_bytes(b"x"); (Path(d) / "creole_dos.txt").write_bytes(b"x")
+    verif("enregistrement trouvé (majuscules tolérées)", gen.trouver_enregistrement("creole_madonne").name, "Creole_Madonne.M4A")
+    verif("fichier non audio ignoré", gen.trouver_enregistrement("creole_dos"), None)
+s0 = {"texte": "a", "effet": "annonceur"}
+import json as _j
+_emp = _j.loads((Path(__file__).parent.parent / "outils/empreintes_sons.json").read_text(encoding="utf-8"))
+_hist = {x["id"]: x for x in SONS_YAML["sons"] if x["id"] in ("round_fight", "conchita_wins", "flawless_victory", "fatality", "conchita_aide", "test")}
+verif("empreintes : les 6 sons historiques ne seront pas refaits", [i for i, x in _hist.items() if _emp.get(i) != gen.empreinte(x, x.get("voix", SONS_YAML["voix_defaut"]), "edge-tts")], [])
+verif("empreinte : enregistrement != voix générée", gen.empreinte(s0, "v", "edge-tts") != gen.empreinte(s0, "v", "enregistrement:abc"), True)
+
+
 # Tous les templates du fichier compilent
 n = 0
 def parcourir(o):

@@ -122,7 +122,8 @@ Ton PC a **Hyper-V** (inclus dans Windows) : pas besoin de VirtualBox.
    - **« Conchita - thème du ménage »** : `classique` (comme avant), `aleatoire` (un thème au hasard à chaque ménage), ou un thème fixe : `mortal_kombat`, `creole`, `baraki` ;
    - **« Conchita - petites phrases pendant le ménage »** : ✅ pour qu'elle parle pendant le nettoyage (environ toutes les 10 min, jamais deux fois la même phrase).
 2. **Écouter un thème** avant de l'activer : Outils de développement → **Actions** → « Conchita - écouter un thème » → choisis le thème (et un Echo, sinon tous) → **Exécuter**. Chaque son est suivi de son nom.
-3. Changer une phrase : modifie-la dans `outils\sons.yaml`, relance `1_generer_sons.bat` (seuls les sons modifiés sont refaits), écoute, puis publie.
+3. **Vrais accents** (créole, baraki…) : enregistre les phrases avec ton téléphone, nomme chaque fichier comme son id (liste dans `enregistrements\A_ENREGISTRER.txt`, ex. `creole_madonne.m4a`), dépose-les dans le dossier `enregistrements`, relance `1_generer_sons.bat`, écoute, puis publie.
+4. Changer une phrase : modifie-la dans `outils\sons.yaml`, relance `1_generer_sons.bat` (seuls les sons modifiés sont refaits), écoute, puis publie.
 
 ## En cas de problème : un seul envoi suffit
 

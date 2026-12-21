@@ -9,3 +9,5 @@ outils/home_assistant_adresse.txt
 outils/diagnostic_ha.log
 outils/reglage_reseau.log
 outils/reseau_auto.log
+enregistrements/*
+!enregistrements/A_ENREGISTRER.txt

@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.4.1 (2026-12-21)
+- **Vrais accents : enregistrements maison.** Un fichier audio déposé dans le nouveau dossier `enregistrements/`, nommé comme l'id du son (ex. `creole_madonne.m4a`, mémo vocal du téléphone, WhatsApp…), remplace la voix générée : silences coupés, volume réglé, format Alexa. Supprimer le fichier fait revenir la voix générée. Les sons sans enregistrement ne bougent pas.
+- `1_generer_sons.bat` écrit `enregistrements/A_ENREGISTRER.txt` : toutes les phrases par thème, avec « ENREGISTRÉ » ou « voix générée ».
+- Les enregistrements bruts restent sur le PC (`.gitignore`) : seuls les MP3 finaux sont publiés.
+- Package : seulement le numéro de version (aucun changement de comportement).
+
 ## 1.4.0 (2026-12-21)
 - **Thèmes de ménage** : nouvelle entrée « Conchita - thème du ménage » : `classique` (par défaut, annonces **identiques** à la 1.3.2), `aleatoire` (un thème tiré au hasard à chaque départ), `mortal_kombat`, `creole`, `baraki` (Charleroi). Le thème tiré au départ sert pour tout le ménage : départ, petites phrases, fin, vidage. L'annonce d'erreur reste « Conchita a besoin d'aide ! » quel que soit le thème.
 - **Petites phrases pendant le ménage** (entrée « Conchita - petites phrases pendant le ménage », éteinte par défaut) : toutes les 5 min de nettoyage (après 3 min), une chance sur deux, jamais deux fois la même dans un ménage. Rien en thème classique.

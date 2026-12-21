@@ -1,0 +1,57 @@
+PHRASES A ENREGISTRER (vrais accents)
+=====================================
+1. Enregistre la phrase avec ton téléphone (dictaphone, mémo vocal, WhatsApp...).
+2. Nomme le fichier exactement comme l'id (ex. creole_madonne.m4a) et mets-le dans ce dossier.
+3. Relance 1_generer_sons.bat : seuls les sons enregistrés ou modifiés sont refaits.
+Tu peux changer les mots en enregistrant : le texte ci-dessous n'est qu'une idée.
+Pour revenir à la voix générée : supprime le fichier enregistré et relance le .bat.
+
+
+--- BARAKI ---
+[voix générée] baraki_depart        Allez, on y va, fieu ! On est à Charlerwè, ici, hein !
+[voix générée] baraki_training      J'ai mis mon training, j'ai mis mes baskets... Han ouais, c'est parti !
+[voix générée] baraki_han_ouais     Han ouais ! Han ouaaais, fieu !
+[voix générée] baraki_kette         J'aime ta kette !
+[voix générée] baraki_crasse        Oufti, c'est crasse, ici, hein ! C'est pas possible, ça, fieu !
+[voix générée] baraki_mfi           Eh, m'fi, t'as vu toute cette poussière ? On dirait le parking du Cora, hein !
+[voix générée] baraki_pro           Ça, c'est du travail de pro, hein, une fois ! Han ouais !
+[voix générée] baraki_jupiler       Quand c'est fini, on va boire une petite Jupe, hein, fieu ?
+[voix générée] baraki_fini          C'est propre, fieu ! On est des champions, nous autres !
+[voix générée] baraki_nickel        Nickel chrome, une fois ! Han ouais !
+[voix générée] baraki_sac           Hop, tout dans le sac poubelle ! Et pas le bleu, hein, le blanc !
+
+--- CLASSIQUE ---
+[voix générée] round_fight          Round one... Fight!
+[voix générée] conchita_wins        Conchita... wins!
+[voix générée] flawless_victory     Flawless victory!
+[voix générée] fatality             Fatality!
+[voix générée] conchita_aide        Conchita a besoin d'aide !
+[voix générée] test                 Test. Conchita is ready.
+
+--- CREOLE ---
+[voix générée] creole_cest_parti    Allez, c'est partiiii ! Faut bien que ça se fasse, hein !
+[voix générée] creole_foulard       Bon. Je mets mon foulard... et on y va, doudou !
+[voix générée] creole_terrible      Oh la la la laaaa... c'est terrrrrible, terriiiible !
+[voix générée] creole_madonne       Madonnnne... mais que c'est sale ici !
+[voix générée] creole_crasseux      Vraiment... des crasseux dans cette maison. Des crasseux !
+[voix générée] creole_chante        Nettoyééé... balayééé... astiquéééé... casa toujouuurs pimpaaante !
+[voix générée] creole_miettes       Encore des miettes ! Qui c'est qui mange sur le canapé, hein ? Qui c'est ?
+[voix générée] creole_dos           Aïe aïe aïe, mon dos... Personne m'aide dans cette maison, personne !
+[voix générée] creole_tapis         Mais ça, c'est pas de la poussière... c'est un tapis !
+[voix générée] creole_chaussette    Une chaussette ! Encore une chaussette ! Mais c'est pas possible, ça !
+[voix générée] creole_pieds         Ti doudou, lève tes pieds ! Conchita passe !
+[voix générée] creole_fini          Voilààà ! C'est propre ! Vous pouvez dire merci à Conchita !
+[voix générée] creole_impeccable    Impeccaaable ! On peut manger par terre maintenant !
+[voix générée] creole_poubelle      Et hop ! Tout à la poubelle ! Bon débarras !
+
+--- MORTAL_KOMBAT ---
+[voix générée] mk_versus            Conchita... versus... the dust! Fight!
+[voix générée] mk_final_round       Final round... Fight!
+[voix générée] mk_toasty            Toasty!
+[voix générée] mk_excellent         Excellent!
+[voix générée] mk_combo             Twenty hit combo!
+[voix générée] mk_get_over_here     Get over here... dust bunny!
+[voix générée] mk_brutality         Brutality!
+[voix générée] mk_outstanding       Outstanding!
+[voix générée] mk_finish_it         Finish it!
+[voix générée] mk_supreme_victory   Supreme... victory!
