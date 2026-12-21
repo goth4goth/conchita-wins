@@ -105,13 +105,23 @@ verif("1.6.0 : extraits Livi publiés", [i for x in banque["livi"].values() for 
 verif("1.6.0 : livi dans le réglage du thème", "livi" in PKG["input_select"]["conchita_theme"]["options"], True)
 verif("banque : tous les sons ont une phrase de secours", sorted(tous - set(secours)), [])
 verif("sons.yaml : tous les sons ont une phrase de secours", sorted(ids_yaml - set(secours)), [])
-verif("thèmes aléatoires = thèmes de la banque (hors classique)", sorted(TS["themes_aleatoires"]), sorted(k for k in banque if k != "classique"))
+pause = TS["themes_en_pause"]
+verif("thèmes aléatoires = thèmes de la banque (hors classique et thèmes en pause)", sorted(TS["themes_aleatoires"]), sorted(k for k in banque if k != "classique" and k not in pause))
+verif("1.7.0 : créole et baraki en pause, banques gardées", (sorted(pause), "creole" in banque, "baraki" in banque), (["baraki", "creole"], True, True))
 verif("classique identique à la 1.3.2", banque["classique"], {"depart": ["round_fight"], "pendant": [], "fin": ["conchita_wins"], "fin_parfaite": ["flawless_victory"], "vidage": ["fatality"]})
 opts = PKG["input_select"]["conchita_theme"]["options"]
 verif("réglage : classique en premier (valeur à la création = comme avant)", opts[0], "classique")
 verif("réglage : chaque option est un thème ou aleatoire", sorted(set(opts) - set(banque)), ["aleatoire"])
 ec = PKG["script"]["conchita_ecouter_theme"]["fields"]["theme"]["selector"]["select"]["options"]
-verif("écoute : tous les thèmes proposés", sorted(ec), sorted(banque))
+verif("écoute : tous les thèmes actifs proposés", sorted(ec), sorted(k for k in banque if k not in pause))
+verif("réglage : aucun thème en pause proposé", sorted(set(opts) & set(pause)), [])
+NOUVEAUX = ["foot", "avion", "nasa", "documentaire", "agent_secret", "gps", "quiz"]
+verif("1.7.0 : 7 nouveaux thèmes dans réglage, tirage et écoute", [t for t in NOUVEAUX if not (t in opts and t in TS["themes_aleatoires"] and t in ec)], [])
+verif("1.7.0 : chaque nouveau thème a les 5 moments remplis", [t for t in NOUVEAUX if any(not banque[t].get(m) for m in ("depart", "pendant", "fin", "fin_parfaite", "vidage"))], [])
+verif("1.7.0 : au moins 3 phrases pendant le ménage par thème", [t for t in NOUVEAUX if len(banque[t]["pendant"]) < 3], [])
+verif("1.7.0 : thème des sons cohérent avec sons.yaml", [i for t in NOUVEAUX for l in banque[t].values() for i in l if next(x for x in SONS_YAML["sons"] if x["id"] == i).get("theme") != t], [])
+verif("1.7.0 : livi inchangé", banque["livi"], {"depart": ["livi_bonsoir"], "pendant": ["livi_franchement", "livi_pa_pa_pa", "livi_partage_passion"], "fin": ["livi_merci"], "fin_parfaite": ["livi_merci_beaucoup"], "vidage": ["livi_tres_touchant"]})
+verif("1.7.0 : mortal kombat inchangé", banque["mortal_kombat"]["pendant"], ["mk_toasty", "mk_excellent", "mk_combo", "mk_get_over_here", "mk_brutality", "mk_outstanding", "mk_finish_it"])
 
 def th(etats_sup, ctx):
     et = dict(base_etats, **etats_sup)
@@ -122,10 +132,13 @@ for m, att in (("depart", ["round_fight"]), ("vidage", ["fatality"]), ("pendant"
 verif("thème en cours inconnu -> classique", th({"input_text.conchita_theme_en_cours": "unknown"}, {"moment": "vidage"})["theme"], "classique")
 verif("réglage absent au départ -> classique", th({}, {"moment": "depart"})["theme"], "classique")
 _r.seed(1); vus = {th({"input_select.conchita_theme": "aleatoire"}, {"moment": "depart"})["theme"] for _ in range(60)}
-verif("aléatoire : tire parmi les 3 thèmes", sorted(vus), sorted(TS["themes_aleatoires"]))
-v = th({"input_select.conchita_theme": "creole"}, {"moment": "depart"})
-verif("départ créole", (v["theme"], v["sons"][0] in banque["creole"]["depart"], v["deja"]), ("creole", True, []))
-verif("le départ ignore le thème en cours précédent", th({"input_select.conchita_theme": "baraki", "input_text.conchita_theme_en_cours": "creole"}, {"moment": "depart"})["theme"], "baraki")
+_r.seed(2); vus |= {th({"input_select.conchita_theme": "aleatoire"}, {"moment": "depart"})["theme"] for _ in range(200)}
+verif("aléatoire : tire parmi tous les thèmes actifs", sorted(vus), sorted(TS["themes_aleatoires"]))
+v = th({"input_select.conchita_theme": "foot"}, {"moment": "depart"})
+verif("départ foot", (v["theme"], v["sons"][0] in banque["foot"]["depart"], v["deja"]), ("foot", True, []))
+verif("1.7.0 : réglage resté sur un thème en pause -> classique", th({"input_select.conchita_theme": "creole"}, {"moment": "depart"})["theme"], "classique")
+verif("le départ ignore le thème en cours précédent", th({"input_select.conchita_theme": "gps", "input_text.conchita_theme_en_cours": "creole"}, {"moment": "depart"})["theme"], "gps")
+verif("écoute forcée d'un thème en pause encore possible", th({}, {"moment": "tout", "theme_force": "creole"})["theme"], "creole")
 pend = banque["creole"]["pendant"]
 v = th({"input_text.conchita_theme_en_cours": "creole", "input_text.conchita_sons_joues": ",".join(pend[:-1])}, {"moment": "pendant"})
 verif("pendant : pas de répétition", v["sons"], [pend[-1]])

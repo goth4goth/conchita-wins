@@ -162,6 +162,17 @@ def appliquer_effet(ffmpeg: str, voix_brute: Path, sortie: Path, effet: str) -> 
             "loudnorm=I=-14:TP=-1.5:LRA=11[out]"
         )
         entrees = ["-i", str(voix_brute)]
+    elif effet == "radio":  # talkie / cabine / radio de mission : bande étroite + bip d'ouverture
+        filtre = (
+            "[0:a]aresample=44100,aformat=channel_layouts=mono,"
+            "highpass=f=320,lowpass=f=3400,equalizer=f=1800:t=q:w=1:g=4,"
+            "acompressor=threshold=-22dB:ratio=6:attack=3:release=80,"
+            "adelay=450|450,apad=pad_dur=0.3[v];"
+            "sine=f=1400:d=0.12:sample_rate=44100,volume=0.25,apad=pad_dur=0.3[b];"
+            "[v][b]amix=inputs=2:duration=first:normalize=0,"
+            "loudnorm=I=-14:TP=-1.5:LRA=11[out]"
+        )
+        entrees = ["-i", str(voix_brute)]
     elif effet == "aigu":  # petite voix haut perchée, très courte
         filtre = (
             "[0:a]aresample=44100,aformat=channel_layouts=mono,"

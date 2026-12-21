@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.7.0 (2026-12-21)
+- **7 nouveaux thèmes**, voix gratuites générées (edge-tts), chacun avec départ, petites phrases pendant le ménage, fin, fin parfaite et vidage : **foot** (commentateur), **avion** (commandant de bord), **nasa** (mission spatiale), **documentaire** (animalier), **agent_secret**, **gps** (GPS perdu), **quiz** (présentateur télé). Dans le réglage « thème du ménage », le tirage aléatoire et « écouter un thème » (test d'écoute par thème).
+- Nouvel effet de voix `radio` (talkie, cabine, radio de mission) pour avion, nasa et agent_secret.
+- **Créole et baraki mis en pause** (accents pas satisfaisants) : retirés du réglage, du tirage et de l'écoute, mais leurs sons et banques sont gardés (`themes_en_pause`) pour les réactiver plus tard. Si le réglage était resté sur l'un d'eux, le ménage part en classique et le journal l'indique (`REGLAGE EN PAUSE -> classique`).
+- Inchangés : classique, Mortal Kombat et **Livi** (testés).
+
 ## 1.6.0 (2026-12-21)
 - **Thème Livi** : extraits audio de Livi (Bonsoir, Franchement, Pa pa paaa, Partage de la passion, Merciiii, Merci beaucoup, Très touchant), joués **tels quels** (aucune voix clonée). Ajouté au réglage « thème du ménage », au tirage aléatoire et à « écouter un thème ». **Accord de Livi** donné par écrit sur Discord le 21/12/2026 pour l'utilisation de ses voix et clips (à l'exception de tout clip de son ex : aucun ici).
 - **Thème baraki avec un vrai accent** : les 11 phrases sont maintenant dites avec la voix de la femme de l'utilisateur (enregistrée par elle pour ce projet, avec son accord), clonée hors du PC (XTTS v2, licence non commerciale = usage privé). Fichiers dans `enregistrements/clones/` (non publiés), MP3 au format Alexa dans `docs/sons/`. Chaque phrase a été vérifiée par transcription automatique.

@@ -1,5 +1,5 @@
 # =====================================================================
-#  CONCHITA WINS - package Home Assistant  (version 1.6.0)
+#  CONCHITA WINS - package Home Assistant  (version 1.7.0)
 #
 #  Lit les événements de l'intégration Dreame Vacuum (Tasshack) et
 #  fait des annonces sur les Echo via Alexa Media Player.
@@ -42,9 +42,14 @@ input_select:
       - classique
       - aleatoire
       - mortal_kombat
-      - creole
-      - baraki
       - livi
+      - foot
+      - avion
+      - nasa
+      - documentaire
+      - agent_secret
+      - gps
+      - quiz
 
 input_datetime:
   conchita_silence_debut:
@@ -152,6 +157,56 @@ script:
         livi_merci: "Merciiii !"
         livi_merci_beaucoup: "Merci beaucoup !"
         livi_tres_touchant: "Très touchant."
+        foot_coup_envoi: "Coup d'envoi ! Conchita s'élance sur le terrain, et le public est en délire !"
+        foot_canape: "Quelle accélération sous le canapé ! Elle dribble le pied de table, elle est intenable !"
+        foot_hors_jeu: "Attention, une chaussette en position de hors-jeu ! Mais l'arbitre laisse jouer !"
+        foot_var: "On attend la VAR... C'est confirmé : c'était bien une miette !"
+        foot_carton: "Carton jaune pour le chat, qui a encore semé ses poils partout !"
+        foot_fin: "Coup de sifflet final ! Conchita remporte le match !"
+        foot_parfait: "Un match parfait, sans une seule faute ! Quelle championne !"
+        foot_goal: "But ! But ! Buuut ! La poussière est au fond des filets !"
+        avion_decollage: "Mesdames et messieurs, ici votre commandant de bord. Veuillez attacher vos ceintures : décollage imminent."
+        avion_turbulences: "Nous traversons une zone de turbulences au-dessus du salon. Merci de rester assis."
+        avion_altitude: "Nous avons atteint notre altitude de croisière : deux centimètres au-dessus du tapis."
+        avion_service: "Le personnel de bord va maintenant passer parmi vous... pour ramasser les miettes."
+        avion_atterrissage: "Nous venons d'atterrir à la base. Merci d'avoir choisi Conchita Airlines."
+        avion_parfait: "Atterrissage parfait, à l'heure et sans aucune turbulence. Tout l'équipage vous remercie."
+        avion_bagages: "Vos bagages sont disponibles... dans le sac à poussière."
+        nasa_decollage: "Compte à rebours. Trois... deux... un... décollage ! Conchita a quitté la base !"
+        nasa_probleme: "Houston, on a un problème : une chaussette sur la trajectoire."
+        nasa_orbite: "Conchita est en orbite autour de la table basse. Tous les systèmes sont nominaux."
+        nasa_petit_pas: "C'est un petit pas pour un robot... mais un grand pas pour la propreté."
+        nasa_retour: "Retour sur Terre réussi. La capsule Conchita est à la base."
+        nasa_parfait: "Mission accomplie à cent pour cent. Houston, félicitations à tout l'équipage !"
+        nasa_largage: "Largage du réservoir de poussière... Séparation confirmée !"
+        doc_habitat: "Observez la Conchita, dans son habitat naturel. Elle quitte son nid... pour partir en chasse."
+        doc_chasse: "Patiente, silencieuse, la Conchita traque la poussière... jusque sous le canapé."
+        doc_proie: "Une miette isolée. La Conchita s'approche lentement... et l'avale d'un seul coup."
+        doc_rival: "Le chat observe la scène. Entre ces deux espèces, la méfiance est ancestrale."
+        doc_nid: "Rassasiée, la Conchita regagne son nid pour se reposer."
+        doc_merveille: "Pas un grain de poussière n'a survécu. La nature est vraiment merveilleuse."
+        doc_digestion: "Un moment rare : la Conchita régurgite son repas... dans la base."
+        agent_mission: "Votre mission, si vous l'acceptez : nettoyer la maison. Ce message s'autodétruira dans cinq secondes."
+        agent_infiltration: "Infiltration sous le lit réussie. Aucun témoin."
+        agent_cible: "Cible repérée : une miette, à deux heures. Neutralisation en cours."
+        agent_couverture: "Restez discrets. Pour tout le monde, je ne suis qu'un simple aspirateur."
+        agent_extraction: "Mission terminée. Retour à la base pour l'extraction."
+        agent_parfait: "Mission accomplie, sans laisser la moindre trace. Du travail de pro."
+        agent_preuves: "Destruction des preuves... terminée."
+        gps_itineraire: "Calcul de l'itinéraire. Destination : toute la maison."
+        gps_recalcul: "Recalcul de l'itinéraire. Faites demi-tour dès que possible."
+        gps_table: "Dans cinquante centimètres, tournez à gauche... sous la table."
+        gps_bouchon: "Ralentissement signalé : une chaussette bloque la voie."
+        gps_arrivee: "Vous êtes arrivée à destination : la base."
+        gps_parfait: "Trajet parfait, sans aucun détour. Vous avez gagné du temps."
+        gps_peage: "Péage. Veuillez déposer votre poussière."
+        quiz_bienvenue: "Bonsoir et bienvenue ! Ce soir, notre candidate Conchita va tenter de gagner... une maison propre !"
+        quiz_question: "Question à un million : où est passée la poussière ?"
+        quiz_joker: "Conchita utilise son joker : l'appel à un ami... le balai !"
+        quiz_dernier_mot: "Est-ce... votre dernier mot ? Suspense..."
+        quiz_bonne_reponse: "Bonne réponse ! Conchita repart avec une maison toute propre !"
+        quiz_jackpot: "Un sans-faute ! Conchita décroche le jackpot !"
+        quiz_cadeau: "Et pour vous remercier... un sac de poussière en cadeau !"
       secours: "{{ is_state('input_boolean.conchita_mode_secours', 'on') }}"
       ssml: >-
         {%- if secours -%}
@@ -248,12 +303,14 @@ script:
         example: ""
       theme_force:
         description: "Optionnel : impose un thème (sinon thème du ménage en cours)"
-        example: "creole"
+        example: "foot"
       cible:
         description: "Optionnel : un Echo précis"
         example: "media_player.cuisine_echo_cuisine"
     variables:
-      themes_aleatoires: ["mortal_kombat", "creole", "baraki", "livi"]
+      themes_aleatoires: ["mortal_kombat", "livi", "foot", "avion", "nasa", "documentaire", "agent_secret", "gps", "quiz"]
+      # en pause (1.7.0) : banques gardées pour plus tard, hors réglage et hors tirage
+      themes_en_pause: ["creole", "baraki"]
       banque:
         classique:
           depart: ["round_fight"]
@@ -285,6 +342,48 @@ script:
           fin: ["livi_merci"]
           fin_parfaite: ["livi_merci_beaucoup"]
           vidage: ["livi_tres_touchant"]
+        foot:
+          depart: ["foot_coup_envoi"]
+          pendant: ["foot_canape", "foot_hors_jeu", "foot_var", "foot_carton"]
+          fin: ["foot_fin"]
+          fin_parfaite: ["foot_parfait"]
+          vidage: ["foot_goal"]
+        avion:
+          depart: ["avion_decollage"]
+          pendant: ["avion_turbulences", "avion_altitude", "avion_service"]
+          fin: ["avion_atterrissage"]
+          fin_parfaite: ["avion_parfait"]
+          vidage: ["avion_bagages"]
+        nasa:
+          depart: ["nasa_decollage"]
+          pendant: ["nasa_probleme", "nasa_orbite", "nasa_petit_pas"]
+          fin: ["nasa_retour"]
+          fin_parfaite: ["nasa_parfait"]
+          vidage: ["nasa_largage"]
+        documentaire:
+          depart: ["doc_habitat"]
+          pendant: ["doc_chasse", "doc_proie", "doc_rival"]
+          fin: ["doc_nid"]
+          fin_parfaite: ["doc_merveille"]
+          vidage: ["doc_digestion"]
+        agent_secret:
+          depart: ["agent_mission"]
+          pendant: ["agent_infiltration", "agent_cible", "agent_couverture"]
+          fin: ["agent_extraction"]
+          fin_parfaite: ["agent_parfait"]
+          vidage: ["agent_preuves"]
+        gps:
+          depart: ["gps_itineraire"]
+          pendant: ["gps_recalcul", "gps_table", "gps_bouchon"]
+          fin: ["gps_arrivee"]
+          fin_parfaite: ["gps_parfait"]
+          vidage: ["gps_peage"]
+        quiz:
+          depart: ["quiz_bienvenue"]
+          pendant: ["quiz_question", "quiz_joker", "quiz_dernier_mot"]
+          fin: ["quiz_bonne_reponse"]
+          fin_parfaite: ["quiz_jackpot"]
+          vidage: ["quiz_cadeau"]
       le_moment: "{{ moment | default('') | string | lower | trim }}"
       choix_theme: "{{ states('input_select.conchita_theme') }}"
       en_cours: "{{ states('input_text.conchita_theme_en_cours') }}"
@@ -293,7 +392,7 @@ script:
         {%- if force in banque -%}{{ force }}
         {%- elif le_moment == 'depart' -%}
           {%- if choix_theme == 'aleatoire' -%}{{ themes_aleatoires | random }}
-          {%- elif choix_theme in banque -%}{{ choix_theme }}
+          {%- elif choix_theme in banque and choix_theme not in themes_en_pause -%}{{ choix_theme }}
           {%- else -%}classique{%- endif -%}
         {%- elif en_cours in banque -%}{{ en_cours }}
         {%- else -%}classique{%- endif -%}
@@ -324,7 +423,7 @@ script:
           level: warning
           message: >-
             THEME moment={{ le_moment }} | theme={{ theme }} (réglage={{ choix_theme }}, en_cours={{ en_cours }}, force='{{ theme_force | default('') }}')
-            | candidats={{ candidats }} | deja={{ deja }} | sons={{ sons }} | parfait={{ parfait | default(false) }} | cible='{{ la_cible }}'
+            | candidats={{ candidats }} | deja={{ deja }} | sons={{ sons }} | parfait={{ parfait | default(false) }} | cible='{{ la_cible }}'{{ ' | REGLAGE EN PAUSE -> classique' if le_moment == 'depart' and choix_theme in themes_en_pause else '' }}
       - if:
           - condition: template
             value_template: "{{ le_moment == 'depart' }}"
@@ -388,10 +487,10 @@ script:
         name: "Thème"
         description: "Thème à écouter"
         required: true
-        example: "creole"
+        example: "foot"
         selector:
           select:
-            options: ["classique", "mortal_kombat", "creole", "baraki", "livi"]
+            options: ["classique", "mortal_kombat", "livi", "foot", "avion", "nasa", "documentaire", "agent_secret", "gps", "quiz"]
       echo:
         name: "Echo"
         description: "Optionnel : l'Echo où écouter (sinon tous les Echo non exclus)"
@@ -428,7 +527,7 @@ script:
           logger: conchita.trace
           level: warning
           message: >-
-            DIAGNOSTIC v1.6.0 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
+            DIAGNOSTIC v1.7.0 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
             | url_sons='{{ states('input_text.conchita_url_sons') }}' | sons={{ states('input_boolean.conchita_sons') }}
             | silence_nuit={{ states('input_boolean.conchita_silence_nuit') }} {{ states('input_datetime.conchita_silence_debut') }}->{{ states('input_datetime.conchita_silence_fin') }}
             | bilan={{ states('input_boolean.conchita_annoncer_bilan') }} | mouchard={{ states('input_boolean.conchita_mouchard') }}

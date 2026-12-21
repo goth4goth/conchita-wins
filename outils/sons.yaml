@@ -11,7 +11,7 @@ url_publique: "https://goth4goth.github.io/conchita-wins/sons"
 # Voix gratuites Microsoft (edge-tts). Liste complète : edge-tts --list-voices
 voix_defaut: "en-US-ChristopherNeural"
 
-# Champs d'un son : id, texte, effet (annonceur / creole / aigu / aucun),
+# Champs d'un son : id, texte, effet (annonceur / creole / aigu / radio / aucun),
 # voix (optionnel), vitesse (ex. "-12%") et hauteur (ex. "-8Hz") optionnelles,
 # theme (classique / mortal_kombat / creole, pour la page d'écoute), quand.
 # Un son n'est régénéré que si l'un de ces champs change (ou avec --tout).
@@ -418,3 +418,463 @@ sons:
     hauteur: "+0Hz"
     theme: livi
     quand: "Vidage du bac (thème Livi)"
+
+  # ===================================================================
+  #  7 THÈMES AMUSANTS (1.7.0) : voix générées gratuites (edge-tts)
+  # ===================================================================
+  # --- Commentateur de foot ---
+  - id: foot_coup_envoi
+    texte: "Coup d'envoi ! Conchita s'élance sur le terrain, et le public est en délire !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+12%"
+    hauteur: "+0Hz"
+    theme: foot
+    quand: "Départ (thème Commentateur de foot)"
+
+  - id: foot_canape
+    texte: "Quelle accélération sous le canapé ! Elle dribble le pied de table, elle est intenable !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+12%"
+    hauteur: "+0Hz"
+    theme: foot
+    quand: "Pendant le ménage (thème Commentateur de foot)"
+
+  - id: foot_hors_jeu
+    texte: "Attention, une chaussette en position de hors-jeu ! Mais l'arbitre laisse jouer !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+12%"
+    hauteur: "+0Hz"
+    theme: foot
+    quand: "Pendant le ménage (thème Commentateur de foot)"
+
+  - id: foot_var
+    texte: "On attend la VAR... C'est confirmé : c'était bien une miette !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+12%"
+    hauteur: "+0Hz"
+    theme: foot
+    quand: "Pendant le ménage (thème Commentateur de foot)"
+
+  - id: foot_carton
+    texte: "Carton jaune pour le chat, qui a encore semé ses poils partout !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+12%"
+    hauteur: "+0Hz"
+    theme: foot
+    quand: "Pendant le ménage (thème Commentateur de foot)"
+
+  - id: foot_fin
+    texte: "Coup de sifflet final ! Conchita remporte le match !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+12%"
+    hauteur: "+0Hz"
+    theme: foot
+    quand: "Fin (thème Commentateur de foot)"
+
+  - id: foot_parfait
+    texte: "Un match parfait, sans une seule faute ! Quelle championne !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+12%"
+    hauteur: "+0Hz"
+    theme: foot
+    quand: "Fin parfaite (sans souci) (thème Commentateur de foot)"
+
+  - id: foot_goal
+    texte: "But ! But ! Buuut ! La poussière est au fond des filets !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+12%"
+    hauteur: "+0Hz"
+    theme: foot
+    quand: "Vidage du bac (thème Commentateur de foot)"
+
+  # --- Pilote d'avion ---
+  - id: avion_decollage
+    texte: "Mesdames et messieurs, ici votre commandant de bord. Veuillez attacher vos ceintures : décollage imminent."
+    voix: "fr-FR-HenriNeural"
+    effet: radio
+    vitesse: "-5%"
+    hauteur: "-2Hz"
+    theme: avion
+    quand: "Départ (thème Pilote d'avion)"
+
+  - id: avion_turbulences
+    texte: "Nous traversons une zone de turbulences au-dessus du salon. Merci de rester assis."
+    voix: "fr-FR-HenriNeural"
+    effet: radio
+    vitesse: "-5%"
+    hauteur: "-2Hz"
+    theme: avion
+    quand: "Pendant le ménage (thème Pilote d'avion)"
+
+  - id: avion_altitude
+    texte: "Nous avons atteint notre altitude de croisière : deux centimètres au-dessus du tapis."
+    voix: "fr-FR-HenriNeural"
+    effet: radio
+    vitesse: "-5%"
+    hauteur: "-2Hz"
+    theme: avion
+    quand: "Pendant le ménage (thème Pilote d'avion)"
+
+  - id: avion_service
+    texte: "Le personnel de bord va maintenant passer parmi vous... pour ramasser les miettes."
+    voix: "fr-FR-HenriNeural"
+    effet: radio
+    vitesse: "-5%"
+    hauteur: "-2Hz"
+    theme: avion
+    quand: "Pendant le ménage (thème Pilote d'avion)"
+
+  - id: avion_atterrissage
+    texte: "Nous venons d'atterrir à la base. Merci d'avoir choisi Conchita Airlines."
+    voix: "fr-FR-HenriNeural"
+    effet: radio
+    vitesse: "-5%"
+    hauteur: "-2Hz"
+    theme: avion
+    quand: "Fin (thème Pilote d'avion)"
+
+  - id: avion_parfait
+    texte: "Atterrissage parfait, à l'heure et sans aucune turbulence. Tout l'équipage vous remercie."
+    voix: "fr-FR-HenriNeural"
+    effet: radio
+    vitesse: "-5%"
+    hauteur: "-2Hz"
+    theme: avion
+    quand: "Fin parfaite (sans souci) (thème Pilote d'avion)"
+
+  - id: avion_bagages
+    texte: "Vos bagages sont disponibles... dans le sac à poussière."
+    voix: "fr-FR-HenriNeural"
+    effet: radio
+    vitesse: "-5%"
+    hauteur: "-2Hz"
+    theme: avion
+    quand: "Vidage du bac (thème Pilote d'avion)"
+
+  # --- Mission spatiale ---
+  - id: nasa_decollage
+    texte: "Compte à rebours. Trois... deux... un... décollage ! Conchita a quitté la base !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: radio
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: nasa
+    quand: "Départ (thème Mission spatiale)"
+
+  - id: nasa_probleme
+    texte: "Houston, on a un problème : une chaussette sur la trajectoire."
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: radio
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: nasa
+    quand: "Pendant le ménage (thème Mission spatiale)"
+
+  - id: nasa_orbite
+    texte: "Conchita est en orbite autour de la table basse. Tous les systèmes sont nominaux."
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: radio
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: nasa
+    quand: "Pendant le ménage (thème Mission spatiale)"
+
+  - id: nasa_petit_pas
+    texte: "C'est un petit pas pour un robot... mais un grand pas pour la propreté."
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: radio
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: nasa
+    quand: "Pendant le ménage (thème Mission spatiale)"
+
+  - id: nasa_retour
+    texte: "Retour sur Terre réussi. La capsule Conchita est à la base."
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: radio
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: nasa
+    quand: "Fin (thème Mission spatiale)"
+
+  - id: nasa_parfait
+    texte: "Mission accomplie à cent pour cent. Houston, félicitations à tout l'équipage !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: radio
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: nasa
+    quand: "Fin parfaite (sans souci) (thème Mission spatiale)"
+
+  - id: nasa_largage
+    texte: "Largage du réservoir de poussière... Séparation confirmée !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: radio
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: nasa
+    quand: "Vidage du bac (thème Mission spatiale)"
+
+  # --- Documentaire animalier ---
+  - id: doc_habitat
+    texte: "Observez la Conchita, dans son habitat naturel. Elle quitte son nid... pour partir en chasse."
+    voix: "fr-FR-HenriNeural"
+    effet: aucun
+    vitesse: "-12%"
+    hauteur: "-4Hz"
+    theme: documentaire
+    quand: "Départ (thème Documentaire animalier)"
+
+  - id: doc_chasse
+    texte: "Patiente, silencieuse, la Conchita traque la poussière... jusque sous le canapé."
+    voix: "fr-FR-HenriNeural"
+    effet: aucun
+    vitesse: "-12%"
+    hauteur: "-4Hz"
+    theme: documentaire
+    quand: "Pendant le ménage (thème Documentaire animalier)"
+
+  - id: doc_proie
+    texte: "Une miette isolée. La Conchita s'approche lentement... et l'avale d'un seul coup."
+    voix: "fr-FR-HenriNeural"
+    effet: aucun
+    vitesse: "-12%"
+    hauteur: "-4Hz"
+    theme: documentaire
+    quand: "Pendant le ménage (thème Documentaire animalier)"
+
+  - id: doc_rival
+    texte: "Le chat observe la scène. Entre ces deux espèces, la méfiance est ancestrale."
+    voix: "fr-FR-HenriNeural"
+    effet: aucun
+    vitesse: "-12%"
+    hauteur: "-4Hz"
+    theme: documentaire
+    quand: "Pendant le ménage (thème Documentaire animalier)"
+
+  - id: doc_nid
+    texte: "Rassasiée, la Conchita regagne son nid pour se reposer."
+    voix: "fr-FR-HenriNeural"
+    effet: aucun
+    vitesse: "-12%"
+    hauteur: "-4Hz"
+    theme: documentaire
+    quand: "Fin (thème Documentaire animalier)"
+
+  - id: doc_merveille
+    texte: "Pas un grain de poussière n'a survécu. La nature est vraiment merveilleuse."
+    voix: "fr-FR-HenriNeural"
+    effet: aucun
+    vitesse: "-12%"
+    hauteur: "-4Hz"
+    theme: documentaire
+    quand: "Fin parfaite (sans souci) (thème Documentaire animalier)"
+
+  - id: doc_digestion
+    texte: "Un moment rare : la Conchita régurgite son repas... dans la base."
+    voix: "fr-FR-HenriNeural"
+    effet: aucun
+    vitesse: "-12%"
+    hauteur: "-4Hz"
+    theme: documentaire
+    quand: "Vidage du bac (thème Documentaire animalier)"
+
+  # --- Agent secret ---
+  - id: agent_mission
+    texte: "Votre mission, si vous l'acceptez : nettoyer la maison. Ce message s'autodétruira dans cinq secondes."
+    voix: "fr-FR-VivienneMultilingualNeural"
+    effet: radio
+    vitesse: "-8%"
+    hauteur: "-2Hz"
+    theme: agent_secret
+    quand: "Départ (thème Agent secret)"
+
+  - id: agent_infiltration
+    texte: "Infiltration sous le lit réussie. Aucun témoin."
+    voix: "fr-FR-VivienneMultilingualNeural"
+    effet: radio
+    vitesse: "-8%"
+    hauteur: "-2Hz"
+    theme: agent_secret
+    quand: "Pendant le ménage (thème Agent secret)"
+
+  - id: agent_cible
+    texte: "Cible repérée : une miette, à deux heures. Neutralisation en cours."
+    voix: "fr-FR-VivienneMultilingualNeural"
+    effet: radio
+    vitesse: "-8%"
+    hauteur: "-2Hz"
+    theme: agent_secret
+    quand: "Pendant le ménage (thème Agent secret)"
+
+  - id: agent_couverture
+    texte: "Restez discrets. Pour tout le monde, je ne suis qu'un simple aspirateur."
+    voix: "fr-FR-VivienneMultilingualNeural"
+    effet: radio
+    vitesse: "-8%"
+    hauteur: "-2Hz"
+    theme: agent_secret
+    quand: "Pendant le ménage (thème Agent secret)"
+
+  - id: agent_extraction
+    texte: "Mission terminée. Retour à la base pour l'extraction."
+    voix: "fr-FR-VivienneMultilingualNeural"
+    effet: radio
+    vitesse: "-8%"
+    hauteur: "-2Hz"
+    theme: agent_secret
+    quand: "Fin (thème Agent secret)"
+
+  - id: agent_parfait
+    texte: "Mission accomplie, sans laisser la moindre trace. Du travail de pro."
+    voix: "fr-FR-VivienneMultilingualNeural"
+    effet: radio
+    vitesse: "-8%"
+    hauteur: "-2Hz"
+    theme: agent_secret
+    quand: "Fin parfaite (sans souci) (thème Agent secret)"
+
+  - id: agent_preuves
+    texte: "Destruction des preuves... terminée."
+    voix: "fr-FR-VivienneMultilingualNeural"
+    effet: radio
+    vitesse: "-8%"
+    hauteur: "-2Hz"
+    theme: agent_secret
+    quand: "Vidage du bac (thème Agent secret)"
+
+  # --- GPS perdu ---
+  - id: gps_itineraire
+    texte: "Calcul de l'itinéraire. Destination : toute la maison."
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: gps
+    quand: "Départ (thème GPS perdu)"
+
+  - id: gps_recalcul
+    texte: "Recalcul de l'itinéraire. Faites demi-tour dès que possible."
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: gps
+    quand: "Pendant le ménage (thème GPS perdu)"
+
+  - id: gps_table
+    texte: "Dans cinquante centimètres, tournez à gauche... sous la table."
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: gps
+    quand: "Pendant le ménage (thème GPS perdu)"
+
+  - id: gps_bouchon
+    texte: "Ralentissement signalé : une chaussette bloque la voie."
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: gps
+    quand: "Pendant le ménage (thème GPS perdu)"
+
+  - id: gps_arrivee
+    texte: "Vous êtes arrivée à destination : la base."
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: gps
+    quand: "Fin (thème GPS perdu)"
+
+  - id: gps_parfait
+    texte: "Trajet parfait, sans aucun détour. Vous avez gagné du temps."
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: gps
+    quand: "Fin parfaite (sans souci) (thème GPS perdu)"
+
+  - id: gps_peage
+    texte: "Péage. Veuillez déposer votre poussière."
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: gps
+    quand: "Vidage du bac (thème GPS perdu)"
+
+  # --- Quiz télé ---
+  - id: quiz_bienvenue
+    texte: "Bonsoir et bienvenue ! Ce soir, notre candidate Conchita va tenter de gagner... une maison propre !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+6%"
+    hauteur: "+0Hz"
+    theme: quiz
+    quand: "Départ (thème Quiz télé)"
+
+  - id: quiz_question
+    texte: "Question à un million : où est passée la poussière ?"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+6%"
+    hauteur: "+0Hz"
+    theme: quiz
+    quand: "Pendant le ménage (thème Quiz télé)"
+
+  - id: quiz_joker
+    texte: "Conchita utilise son joker : l'appel à un ami... le balai !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+6%"
+    hauteur: "+0Hz"
+    theme: quiz
+    quand: "Pendant le ménage (thème Quiz télé)"
+
+  - id: quiz_dernier_mot
+    texte: "Est-ce... votre dernier mot ? Suspense..."
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+6%"
+    hauteur: "+0Hz"
+    theme: quiz
+    quand: "Pendant le ménage (thème Quiz télé)"
+
+  - id: quiz_bonne_reponse
+    texte: "Bonne réponse ! Conchita repart avec une maison toute propre !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+6%"
+    hauteur: "+0Hz"
+    theme: quiz
+    quand: "Fin (thème Quiz télé)"
+
+  - id: quiz_jackpot
+    texte: "Un sans-faute ! Conchita décroche le jackpot !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+6%"
+    hauteur: "+0Hz"
+    theme: quiz
+    quand: "Fin parfaite (sans souci) (thème Quiz télé)"
+
+  - id: quiz_cadeau
+    texte: "Et pour vous remercier... un sac de poussière en cadeau !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+6%"
+    hauteur: "+0Hz"
+    theme: quiz
+    quand: "Vidage du bac (thème Quiz télé)"
