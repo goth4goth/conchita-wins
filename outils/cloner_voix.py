@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""
+Conchita WINS - clonage de voix LOCAL (gratuit, sur ton PC) pour les accents.
+
+Tu fournis un extrait de ta voix (ou d'une personne D'ACCORD) avec l'accent :
+    enregistrements/modele_creole.m4a   (15 à 30 s, au calme, n'importe quel texte)
+    enregistrements/modele_baraki.m4a
+Le script génère avec cette voix toutes les phrases du thème qui n'ont pas
+de vrai enregistrement, dans enregistrements/clones/<id>.wav.
+Ensuite 1_generer_sons.bat les convertit au format Alexa.
+Priorité : vrai enregistrement > voix clonée > voix générée (edge-tts).
+
+Modèle : XTTS v2 (Coqui, licence non commerciale : usage privé OK).
+Tout est tracé dans outils/clonage.log (à m'envoyer en cas de souci).
+
+Usage :
+    python cloner_voix.py                    # tous les thèmes qui ont un modèle
+    python cloner_voix.py --theme creole
+    python cloner_voix.py --seulement creole_madonne creole_dos
+    python cloner_voix.py --tout             # refait aussi les clones déjà faits
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
+from datetime import datetime
+from pathlib import Path
+
+import yaml
+
+RACINE = Path(__file__).resolve().parent.parent
+CONFIG = Path(__file__).resolve().parent / "sons.yaml"
+ENREGISTREMENTS = RACINE / "enregistrements"
+CLONES = ENREGISTREMENTS / "clones"
+EMPREINTES = CLONES / "empreintes_clones.json"
+JOURNAL = Path(__file__).resolve().parent / "clonage.log"
+EXTENSIONS_AUDIO = (".m4a", ".mp3", ".wav", ".ogg", ".opus", ".aac", ".webm", ".flac", ".mp4", ".3gp", ".amr", ".wma")
+MODELE_XTTS = "tts_models/multilingual/multi-dataset/xtts_v2"
+
+_lignes: list[str] = []
+
+
+def log(msg: str = "") -> None:
+    ligne = f"{datetime.now():%H:%M:%S} {msg}" if msg else ""
+    print(msg)
+    _lignes.append(ligne)
+    JOURNAL.write_text("\n".join(_lignes) + "\n", encoding="utf-8")
+
+
+def trouver_ffmpeg() -> str:
+    try:
+        import imageio_ffmpeg
+
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        exe = shutil.which("ffmpeg")
+        if exe:
+            return exe
+    raise RuntimeError("ffmpeg introuvable (module imageio-ffmpeg manquant)")
+
+
+def trouver_audio(dossier: Path, nom: str) -> Path | None:
+    if not dossier.is_dir():
+        return None
+    for f in sorted(dossier.iterdir()):
+        if f.is_file() and f.stem.lower() == nom.lower() and f.suffix.lower() in EXTENSIONS_AUDIO:
+            return f
+    return None
+
+
+def texte_pour_clone(s: dict) -> str:
+    """Le clone lit mal les lettres étirées (« terrrrrible ») : on les ramène à une.
+    L'accent et l'intonation viennent de l'extrait de voix, pas de l'orthographe."""
+    if s.get("texte_clone"):
+        return str(s["texte_clone"])
+    voyelles = "aeiouyàâäéèêëîïôöùûüÿœæAEIOUYÀÂÄÉÈÊËÎÏÔÖÙÛÜŸ"
+    t = re.sub(rf"([{voyelles}])\1{{2,}}", r"\1", s["texte"])   # « laaaa » -> « la »
+    t = re.sub(r"(\w)\1{2,}", r"\1\1", t)                       # « terrrrrible » -> « terrible »
+    return re.sub(r"\.{2,}", ",", t)
+
+
+def md5(f: Path) -> str:
+    return hashlib.md5(f.read_bytes()).hexdigest()
+
+
+def empreinte(texte: str, modele_md5: str) -> str:
+    return hashlib.sha1(json.dumps([texte, modele_md5, MODELE_XTTS]).encode("utf-8")).hexdigest()[:16]
+
+
+def preparer_modele(ffmpeg: str, source: Path, sortie: Path) -> float:
+    """Extrait de référence : mono 22050 Hz, silences coupés, 30 s max."""
+    coupe = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.1"
+    res = subprocess.run(
+        [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(source), "-vn", "-t", "60",
+         "-af", f"aresample=22050,aformat=channel_layouts=mono,highpass=f=70,{coupe},areverse,{coupe},areverse,atrim=0:30,loudnorm=I=-18",
+         str(sortie)],
+        capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if res.returncode != 0:
+        raise RuntimeError(f"conversion de l'extrait impossible : {res.stderr[-800:]}")
+    import wave
+
+    with wave.open(str(sortie)) as w:
+        return w.getnframes() / w.getframerate()
+
+
+def charger_xtts():
+    import os
+
+    os.environ.setdefault("COQUI_TOS_AGREED", "1")  # licence non commerciale acceptée dans le .bat
+    import torch
+    from TTS.api import TTS
+
+    log(f"torch {torch.__version__} | threads {torch.get_num_threads()} | GPU {torch.cuda.is_available()}")
+    t0 = time.time()
+    tts = TTS(MODELE_XTTS).to("cpu")
+    log(f"modèle XTTS chargé en {time.time() - t0:.0f} s")
+    return tts
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Clonage de voix local (accents) pour Conchita")
+    ap.add_argument("--theme", nargs="*", help="thèmes à traiter (défaut : tous ceux qui ont un modèle)")
+    ap.add_argument("--seulement", nargs="*", help="ids des sons à cloner")
+    ap.add_argument("--tout", action="store_true", help="refait aussi les clones inchangés")
+    ap.add_argument("--simulation", action="store_true", help="n'appelle pas le modèle (test)")
+    args = ap.parse_args()
+
+    log(f"=== Clonage de voix Conchita - {datetime.now():%Y-%m-%d %H:%M:%S} ===")
+    log(f"Système : {platform.platform()} / Python {platform.python_version()} / {platform.machine()}")
+    conf = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    CLONES.mkdir(parents=True, exist_ok=True)
+    ffmpeg = trouver_ffmpeg()
+    try:
+        empreintes = json.loads(EMPREINTES.read_text(encoding="utf-8"))
+    except Exception:
+        empreintes = {}
+
+    themes = sorted({s.get("theme", "classique") for s in conf["sons"]})
+    a_faire: list[tuple[dict, Path]] = []
+    for theme in themes:
+        if args.theme and theme not in args.theme:
+            continue
+        modele = trouver_audio(ENREGISTREMENTS, f"modele_{theme}")
+        if not modele:
+            log(f"[{theme}] pas de modèle (enregistrements/modele_{theme}.m4a) : ignoré")
+            continue
+        log(f"[{theme}] modèle : {modele.name} ({modele.stat().st_size // 1024} Ko, md5 {md5(modele)[:8]})")
+        for s in conf["sons"]:
+            if s.get("theme", "classique") != theme:
+                continue
+            if args.seulement and s["id"] not in args.seulement:
+                continue
+            vrai = trouver_audio(ENREGISTREMENTS, s["id"])
+            if vrai:
+                log(f"  {s['id']:<20} vrai enregistrement {vrai.name} : prioritaire, pas de clone")
+                continue
+            a_faire.append((s, modele))
+
+    if not a_faire:
+        log("Rien à cloner. Dépose enregistrements/modele_creole.m4a (ou modele_baraki.m4a) puis relance.")
+        return 0
+
+    tts = None
+    erreurs = faits = inchanges = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        refs: dict[Path, Path] = {}
+        for s, modele in a_faire:
+            texte = texte_pour_clone(s)
+            sortie = CLONES / f"{s['id']}.wav"
+            emp = empreinte(texte, md5(modele))
+            if not args.tout and sortie.exists() and empreintes.get(s["id"]) == emp:
+                inchanges += 1
+                continue
+            try:
+                if modele not in refs:
+                    ref = Path(tmp) / f"ref_{len(refs)}.wav"
+                    duree = preparer_modele(ffmpeg, modele, ref)
+                    log(f"  extrait {modele.name} préparé : {duree:.1f} s utiles")
+                    if duree < 6:
+                        log(f"  !! extrait trop court ({duree:.1f} s) : vise 15 à 30 s de parole pour un bon accent")
+                    refs[modele] = ref
+                log(f"  {s['id']:<20} « {texte} » ... ")
+                t0 = time.time()
+                if args.simulation:
+                    shutil.copy(refs[modele], sortie)
+                else:
+                    if tts is None:
+                        tts = charger_xtts()
+                    tts.tts_to_file(text=texte, speaker_wav=str(refs[modele]), language="fr", file_path=str(sortie))
+                empreintes[s["id"]] = emp
+                faits += 1
+                log(f"  {s['id']:<20} OK en {time.time() - t0:.0f} s -> clones/{sortie.name}")
+            except Exception as e:
+                erreurs += 1
+                log(f"  {s['id']:<20} ÉCHEC : {e.__class__.__name__}: {e}")
+                log(traceback.format_exc())
+            EMPREINTES.write_text(json.dumps(empreintes, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    log(f"=== {faits} clone(s) fait(s), {inchanges} inchangé(s), {erreurs} échec(s) ===")
+    if faits:
+        log("Étape suivante : 1_generer_sons.bat (convertit les clones au format Alexa), écoute, puis publie.")
+    return 1 if erreurs else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as e:
+        log(f"ERREUR FATALE : {e.__class__.__name__}: {e}")
+        log(traceback.format_exc())
+        sys.exit(1)

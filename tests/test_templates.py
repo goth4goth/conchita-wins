@@ -163,6 +163,21 @@ verif("empreintes : les 6 sons historiques ne seront pas refaits", [i for i, x i
 verif("empreinte : enregistrement != voix générée", gen.empreinte(s0, "v", "edge-tts") != gen.empreinte(s0, "v", "enregistrement:abc"), True)
 
 
+# ---------------- Clonage de voix (1.5.0) ----------------
+spec2 = importlib.util.spec_from_file_location("clo", Path(__file__).parent.parent / "outils/cloner_voix.py")
+clo = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(clo)
+verif("clone : lettres étirées ramenées", clo.texte_pour_clone({"texte": "Oh la la laaaa... c'est terrrrrible !"}), "Oh la la la, c'est terrible !")
+verif("clone : texte_clone prioritaire", clo.texte_pour_clone({"texte": "x", "texte_clone": "Bonjour"}), "Bonjour")
+verif("clone : double lettre normale gardée", clo.texte_pour_clone({"texte": "Madonne, la poubelle"}), "Madonne, la poubelle")
+with tempfile.TemporaryDirectory() as d:
+    gen.ENREGISTREMENTS = Path(d); (Path(d) / "clones").mkdir()
+    (Path(d) / "clones" / "creole_dos.wav").write_bytes(b"x")
+    verif("priorité : clone si pas de vrai enregistrement", gen.trouver_enregistrement("creole_dos").parent.name, "clones")
+    (Path(d) / "creole_dos.m4a").write_bytes(b"x")
+    verif("priorité : vrai enregistrement avant le clone", gen.trouver_enregistrement("creole_dos").name, "creole_dos.m4a")
+    (Path(d) / "modele_creole.m4a").write_bytes(b"x")
+    verif("le modèle n'est pas pris pour un son", gen.trouver_enregistrement("modele_creole") is None or "modele_creole" not in ids_yaml, True)
+
 # Tous les templates du fichier compilent
 n = 0
 def parcourir(o):

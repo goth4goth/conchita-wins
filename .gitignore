@@ -11,3 +11,5 @@ outils/reglage_reseau.log
 outils/reseau_auto.log
 enregistrements/*
 !enregistrements/A_ENREGISTRER.txt
+outils/clonage.log
+outils/.venv_clone/

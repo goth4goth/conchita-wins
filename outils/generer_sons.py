@@ -82,14 +82,19 @@ def empreinte(s: dict, voix: str, moteur: str) -> str:
     return hashlib.sha1(json.dumps(cle, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
 
 
-def trouver_enregistrement(sid: str) -> Path | None:
-    """Fichier audio enregistré à la maison pour ce son (nom = id, extension libre)."""
-    if not ENREGISTREMENTS.is_dir():
+def _audio_dans(dossier: Path, sid: str) -> Path | None:
+    if not dossier.is_dir():
         return None
-    for f in sorted(ENREGISTREMENTS.iterdir()):
+    for f in sorted(dossier.iterdir()):
         if f.is_file() and f.stem.lower() == sid.lower() and f.suffix.lower() in EXTENSIONS_AUDIO:
             return f
     return None
+
+
+def trouver_enregistrement(sid: str) -> Path | None:
+    """Audio maison pour ce son (nom = id, extension libre).
+    Priorité : vrai enregistrement (enregistrements/) > voix clonée (enregistrements/clones/, 6_cloner_voix.bat)."""
+    return _audio_dans(ENREGISTREMENTS, sid) or _audio_dans(ENREGISTREMENTS / "clones", sid)
 
 
 def preparer_enregistrement(ffmpeg: str, source: Path, sortie_wav: Path) -> None:
@@ -110,6 +115,9 @@ def ecrire_liste_a_enregistrer(conf: dict) -> None:
         "3. Relance 1_generer_sons.bat : seuls les sons enregistrés ou modifiés sont refaits.",
         "Tu peux changer les mots en enregistrant : le texte ci-dessous n'est qu'une idée.",
         "Pour revenir à la voix générée : supprime le fichier enregistré et relance le .bat.",
+        "Voix clonée (6_cloner_voix.bat) : dépose modele_creole.m4a / modele_baraki.m4a (15-30 s de",
+        "ta voix ou d'une personne d'accord, avec l'accent) : toutes les phrases du thème sont générées",
+        "avec cette voix (dossier clones). Un vrai enregistrement reste prioritaire sur le clone.",
         "",
     ]
     theme_prec = None
@@ -118,7 +126,8 @@ def ecrire_liste_a_enregistrer(conf: dict) -> None:
         if theme != theme_prec:
             lignes += ["", f"--- {theme.upper()} ---"]
             theme_prec = theme
-        etat = "ENREGISTRÉ" if trouver_enregistrement(s["id"]) else "voix générée"
+        f = trouver_enregistrement(s["id"])
+        etat = "voix générée" if not f else ("CLONÉ" if f.parent.name == "clones" else "ENREGISTRÉ")
         lignes.append(f"[{etat:<12}] {s['id']:<20} {s['texte']}")
     (ENREGISTREMENTS / "A_ENREGISTRER.txt").write_text("\n".join(lignes) + "\n", encoding="utf-8")
 
@@ -260,7 +269,7 @@ def main() -> int:
                 inchanges += 1
                 continue
             brut = Path(tmp) / f"{s['id']}_brut.{'wav' if args.hors_ligne else 'mp3'}"
-            source = f"enregistrement {enreg.name}" if enreg else ("espeak-ng" if args.hors_ligne else voix)
+            source = (f"{'clone' if enreg.parent.name == 'clones' else 'enregistrement'} {enreg.name}") if enreg else ("espeak-ng" if args.hors_ligne else voix)
             print(f"- {s['id']:<18} « {s['texte']} » ({source}) ... ", end="", flush=True)
             try:
                 moteur = moteur_voulu

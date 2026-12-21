@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 1.5.0 (2026-12-21)
+- **Clonage de voix local, gratuit** : nouveau `6_cloner_voix.bat`. Dépose un extrait de 15 à 30 s de ta voix (ou d'une personne d'accord) avec l'accent, `enregistrements/modele_creole.m4a` et/ou `enregistrements/modele_baraki.m4a` : toutes les phrases du thème sont générées avec cette voix (modèle XTTS v2, sur le processeur du PC, licence non commerciale = usage privé) dans `enregistrements/clones/`. Puis `1_generer_sons.bat` les convertit au format Alexa.
+- Priorité : **vrai enregistrement > voix clonée > voix générée**. Supprimer un clone ou un enregistrement fait revenir le niveau suivant.
+- Le clonage utilise son propre Python 3.12 (`outils/.venv_clone`, installé une fois, environ 2 Go) : le Python du PC et `1_generer_sons.bat` ne changent pas. torch 2.8 CPU (pas besoin de carte graphique ni de FFmpeg séparé).
+- Lettres étirées (« terrrrrible ») ramenées à une pour le clone (l'accent vient de l'extrait). Champ optionnel `texte_clone` dans `sons.yaml` pour forcer un texte.
+- Traces : tout dans `outils/clonage.log` (versions, extrait, chaque phrase, durée, erreurs complètes). `A_ENREGISTRER.txt` indique ENREGISTRÉ / CLONÉ / voix générée.
+- Package : seulement le numéro de version.
+
 ## 1.4.1 (2026-12-21)
 - **Vrais accents : enregistrements maison.** Un fichier audio déposé dans le nouveau dossier `enregistrements/`, nommé comme l'id du son (ex. `creole_madonne.m4a`, mémo vocal du téléphone, WhatsApp…), remplace la voix générée : silences coupés, volume réglé, format Alexa. Supprimer le fichier fait revenir la voix générée. Les sons sans enregistrement ne bougent pas.
 - `1_generer_sons.bat` écrit `enregistrements/A_ENREGISTRER.txt` : toutes les phrases par thème, avec « ENREGISTRÉ » ou « voix générée ».
