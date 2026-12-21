@@ -1,5 +1,14 @@
 # Historique des versions
 
+## 1.5.1 (2026-12-21)
+- Correctif de diagnostic du clonage : au premier essai, `clonage.log` s'arrêtait au chargement du modèle sans dire pourquoi (téléchargement de 1,8 Go interrompu ou fenêtre fermée), et `1_generer_sons.bat` gardait la voix robotique sans prévenir.
+  - le modèle est maintenant téléchargé dans `outils/modeles_voix/` (visible, hors Git) ;
+  - toutes les 30 s, le journal note l'étape en cours et la taille déjà téléchargée ;
+  - fenêtre fermée, Ctrl+C ou plantage natif : étape notée dans `clonage.log`, pile dans `outils/clonage_plantage.log` ;
+  - `6_cloner_voix.bat` signale un clonage non terminé ;
+  - `1_generer_sons.bat` prévient quand un `modele_<theme>` est présent mais qu'aucune voix clonée n'existe, et compte les phrases clonées par thème.
+- Package : seulement le numéro de version.
+
 ## 1.5.0 (2026-12-21)
 - **Clonage de voix local, gratuit** : nouveau `6_cloner_voix.bat`. Dépose un extrait de 15 à 30 s de ta voix (ou d'une personne d'accord) avec l'accent, `enregistrements/modele_creole.m4a` et/ou `enregistrements/modele_baraki.m4a` : toutes les phrases du thème sont générées avec cette voix (modèle XTTS v2, sur le processeur du PC, licence non commerciale = usage privé) dans `enregistrements/clones/`. Puis `1_generer_sons.bat` les convertit au format Alexa.
 - Priorité : **vrai enregistrement > voix clonée > voix générée**. Supprimer un clone ou un enregistrement fait revenir le niveau suivant.

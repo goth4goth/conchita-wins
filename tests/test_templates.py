@@ -178,6 +178,12 @@ with tempfile.TemporaryDirectory() as d:
     (Path(d) / "modele_creole.m4a").write_bytes(b"x")
     verif("le modèle n'est pas pris pour un son", gen.trouver_enregistrement("modele_creole") is None or "modele_creole" not in ids_yaml, True)
 
+with tempfile.TemporaryDirectory() as d:
+    (Path(d) / "a.bin").write_bytes(b"0" * 3 * 1024 * 1024)
+    verif("clonage : taille du modèle suivie (Mo)", clo.taille_mo(Path(d)), 3)
+    verif("clonage : dossier absent = 0 Mo", clo.taille_mo(Path(d) / "rien"), 0)
+clo.etape("test"); verif("clonage : étape en cours notée", clo._etape["texte"], "test")
+
 # Tous les templates du fichier compilent
 n = 0
 def parcourir(o):

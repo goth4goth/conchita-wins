@@ -42,6 +42,7 @@ if errorlevel 1 (
 )
 set "COQUI_TOS_AGREED=1"
 "%VPY%" "outils\cloner_voix.py" %*
+if errorlevel 1 (echo.& echo [ATTENTION] Le clonage ne s'est pas termine : envoie outils\clonage.log a Claude.)
 echo.
 echo Ensuite : lance 1_generer_sons.bat pour convertir les voix clonees, ecoute-les, puis dis-le a Claude.
 pause

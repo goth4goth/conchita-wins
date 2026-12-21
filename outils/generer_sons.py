@@ -305,6 +305,16 @@ def main() -> int:
 
     ecrire_index(conf)
     ecrire_liste_a_enregistrer(conf)
+    # Modèle de voix déposé mais aucun clone : on le dit clairement (cause n°1 de « rien n'a changé »)
+    for theme in sorted({x.get("theme", "classique") for x in conf["sons"]}):
+        modele = _audio_dans(ENREGISTREMENTS, f"modele_{theme}")
+        ids = [x["id"] for x in conf["sons"] if x.get("theme", "classique") == theme]
+        clones = [i for i in ids if _audio_dans(ENREGISTREMENTS / "clones", i)]
+        if modele and not clones:
+            print(f"\n!! {modele.name} est là mais aucune voix clonée pour « {theme} » : lance d'abord "
+                  "6_cloner_voix.bat jusqu'au bout (voir outils\\clonage.log), puis relance ce .bat.")
+        elif modele:
+            print(f"Thème « {theme} » : {len(clones)}/{len(ids)} phrase(s) avec la voix clonée.")
     print(f"\nSons écrits dans : {SORTIE}")
     print(f"Phrases à enregistrer (vrais accents) : {ENREGISTREMENTS / 'A_ENREGISTRER.txt'}")
     print("Écoute-les, puis publie le dossier sur GitHub (voir GUIDE.md, étape 2).")

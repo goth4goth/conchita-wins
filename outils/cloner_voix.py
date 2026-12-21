@@ -43,10 +43,37 @@ ENREGISTREMENTS = RACINE / "enregistrements"
 CLONES = ENREGISTREMENTS / "clones"
 EMPREINTES = CLONES / "empreintes_clones.json"
 JOURNAL = Path(__file__).resolve().parent / "clonage.log"
+JOURNAL_PLANTAGE = Path(__file__).resolve().parent / "clonage_plantage.log"
+MODELES = Path(__file__).resolve().parent / "modeles_voix"   # modèle XTTS téléchargé ici (visible, hors Git)
 EXTENSIONS_AUDIO = (".m4a", ".mp3", ".wav", ".ogg", ".opus", ".aac", ".webm", ".flac", ".mp4", ".3gp", ".amr", ".wma")
 MODELE_XTTS = "tts_models/multilingual/multi-dataset/xtts_v2"
 
 _lignes: list[str] = []
+_etape = {"texte": "démarrage", "depuis": time.time()}
+
+
+def taille_mo(dossier: Path) -> int:
+    if not dossier.exists():
+        return 0
+    return sum(f.stat().st_size for f in dossier.rglob("*") if f.is_file()) // (1024 * 1024)
+
+
+def etape(texte: str) -> None:
+    _etape["texte"] = texte
+    _etape["depuis"] = time.time()
+
+
+def veilleur() -> None:
+    """Toutes les 30 s, note où on en est : un arrêt brutal ou un blocage se voit dans le journal."""
+    import threading
+
+    def boucle() -> None:
+        while True:
+            time.sleep(30)
+            log(f"  ... toujours en cours : {_etape['texte']} depuis {time.time() - _etape['depuis']:.0f} s"
+                f" | modèle sur le disque : {taille_mo(MODELES)} Mo (complet ≈ 1 800 Mo)")
+
+    threading.Thread(target=boucle, daemon=True).start()
 
 
 def log(msg: str = "") -> None:
@@ -116,13 +143,20 @@ def charger_xtts():
     import os
 
     os.environ.setdefault("COQUI_TOS_AGREED", "1")  # licence non commerciale acceptée dans le .bat
+    MODELES.mkdir(parents=True, exist_ok=True)
+    os.environ["TTS_HOME"] = str(MODELES)
+    etape("import de torch et coqui-tts")
     import torch
     from TTS.api import TTS
+    import TTS as _tts_pkg
 
-    log(f"torch {torch.__version__} | threads {torch.get_num_threads()} | GPU {torch.cuda.is_available()}")
+    log(f"torch {torch.__version__} | coqui-tts {getattr(_tts_pkg, '__version__', '?')} | threads {torch.get_num_threads()} | GPU {torch.cuda.is_available()}")
+    log(f"Modèle dans {MODELES} : {taille_mo(MODELES)} Mo déjà présents"
+        + (" (premier téléchargement ≈ 1,8 Go : plusieurs minutes, NE FERME PAS la fenêtre)" if taille_mo(MODELES) < 1700 else ""))
+    etape("téléchargement / chargement du modèle XTTS")
     t0 = time.time()
     tts = TTS(MODELE_XTTS).to("cpu")
-    log(f"modèle XTTS chargé en {time.time() - t0:.0f} s")
+    log(f"modèle XTTS chargé en {time.time() - t0:.0f} s ({taille_mo(MODELES)} Mo sur le disque)")
     return tts
 
 
@@ -135,6 +169,7 @@ def main() -> int:
     args = ap.parse_args()
 
     log(f"=== Clonage de voix Conchita - {datetime.now():%Y-%m-%d %H:%M:%S} ===")
+    veilleur()
     log(f"Système : {platform.platform()} / Python {platform.python_version()} / {platform.machine()}")
     conf = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
     CLONES.mkdir(parents=True, exist_ok=True)
@@ -195,6 +230,7 @@ def main() -> int:
                 else:
                     if tts is None:
                         tts = charger_xtts()
+                    etape(f"génération de {s['id']}")
                     tts.tts_to_file(text=texte, speaker_wav=str(refs[modele]), language="fr", file_path=str(sortie))
                 empreintes[s["id"]] = emp
                 faits += 1
@@ -212,9 +248,16 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    import faulthandler
+
+    _plantage = open(JOURNAL_PLANTAGE, "w", encoding="utf-8")
+    faulthandler.enable(file=_plantage)  # plantage natif (mémoire, DLL) : la pile est écrite ici
     try:
         sys.exit(main())
+    except KeyboardInterrupt:
+        log(f"ARRÊT : fenêtre fermée ou Ctrl+C pendant « {_etape['texte']} ». Relance 6_cloner_voix.bat : le travail fait est gardé.")
+        sys.exit(1)
     except Exception as e:
-        log(f"ERREUR FATALE : {e.__class__.__name__}: {e}")
+        log(f"ERREUR FATALE pendant « {_etape['texte']} » : {e.__class__.__name__}: {e}")
         log(traceback.format_exc())
         sys.exit(1)

@@ -13,3 +13,5 @@ enregistrements/*
 !enregistrements/A_ENREGISTRER.txt
 outils/clonage.log
 outils/.venv_clone/
+outils/clonage_plantage.log
+outils/modeles_voix/
