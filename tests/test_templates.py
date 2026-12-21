@@ -182,7 +182,14 @@ with tempfile.TemporaryDirectory() as d:
     (Path(d) / "a.bin").write_bytes(b"0" * 3 * 1024 * 1024)
     verif("clonage : taille du modèle suivie (Mo)", clo.taille_mo(Path(d)), 3)
     verif("clonage : dossier absent = 0 Mo", clo.taille_mo(Path(d) / "rien"), 0)
-verif("clonage : 1er essai sans réglage spécial, puis repli", (clo.CONFIGS_TORCH[0], clo.CONFIGS_TORCH[1].get("ATEN_CPU_CAPABILITY"), len(clo.CONFIGS_TORCH)), ({}, "avx2", 4))
+verif("clonage : 1er essai normal, puis sans remplissage aléatoire", (clo.CONFIGS_TORCH[0], clo.CONFIGS_TORCH[1].get("CONCHITA_SANS_INIT"), len(clo.CONFIGS_TORCH)), ({}, "1", 3))
+class _FakeInit: pass
+class _FakeTorch:
+    class nn: init = _FakeInit
+for _n in ("normal_", "uniform_", "kaiming_uniform_", "xavier_uniform_"):
+    setattr(_FakeInit, _n, staticmethod(lambda t, *a, **k: 1 / 0))
+clo.neutraliser_init(_FakeTorch)
+verif("clonage : remplissage aléatoire neutralisé (renvoie le tenseur tel quel)", [getattr(_FakeInit, n)("T", 0, 1) for n in ("normal_", "uniform_", "kaiming_uniform_")], ["T", "T", "T"])
 clo.etape("test"); verif("clonage : étape en cours notée", clo._etape["texte"], "test")
 
 # Tous les templates du fichier compilent

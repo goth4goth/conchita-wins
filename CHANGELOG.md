@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.5.3 (2026-12-21)
+- Correctif clonage : le journal de la 1.5.2 montre que torch plante (access violation) toujours au même moment, en **remplissant au hasard les poids** du modèle pendant sa construction (Ryzen, 32 Go, quel que soit le réglage processeur). Nouveau réglage essayé : ce remplissage est neutralisé (sans effet sur le résultat : les poids sont ensuite chargés depuis le modèle téléchargé).
+- Si tout plante encore, **torch 2.6.0 est installé automatiquement** (≈ 200 Mo) et les essais sont refaits.
+- Autotest torch au début (petite couche, gros tenseurs, remplissage aléatoire, calcul, import coqui) : le journal dit précisément ce qui plante sur le PC.
+- Package : seulement le numéro de version.
+
 ## 1.5.2 (2026-12-21)
 - Correctif clonage : sur ce PC, torch plantait (« Windows fatal exception: access violation ») en construisant le modèle XTTS, juste après le téléchargement (pile complète dans `outils/clonage_plantage.log` grâce à la 1.5.1). Le clonage tourne maintenant dans un processus séparé : s'il plante, il est relancé automatiquement avec un autre réglage de torch (instructions processeur AVX2, puis de base, puis calcul sur un seul cœur), et le travail déjà fait est gardé.
 - Journal : processeur et mémoire libre du PC, réglage torch de chaque essai, code de plantage ; taille du modèle comptée aussi dans le cache Hugging Face (où coqui-tts le range réellement).

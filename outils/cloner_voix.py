@@ -69,12 +69,15 @@ def taille_modele() -> int:
 # Réglages essayés dans l'ordre si torch plante (« access violation ») sur ce PC.
 # ATEN_CPU_CAPABILITY limite les instructions processeur utilisées par torch ;
 # les variables OMP/MKL écartent un conflit de bibliothèques de calcul parallèle.
+# CONCHITA_SANS_INIT=1 : pas de remplissage aléatoire des poids à la construction du modèle
+# (ils sont de toute façon remplacés par ceux du fichier téléchargé) ; c'est là que torch plantait.
 CONFIGS_TORCH = [
     {},
-    {"ATEN_CPU_CAPABILITY": "avx2"},
-    {"ATEN_CPU_CAPABILITY": "default"},
-    {"ATEN_CPU_CAPABILITY": "default", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "KMP_DUPLICATE_LIB_OK": "TRUE"},
+    {"CONCHITA_SANS_INIT": "1"},
+    {"CONCHITA_SANS_INIT": "1", "ATEN_CPU_CAPABILITY": "default", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "KMP_DUPLICATE_LIB_OK": "TRUE"},
 ]
+TORCH_REPLI = "2.6.0"   # version plus ancienne, installée automatiquement si tout plante avec la version actuelle
+
 def etape(texte: str) -> None:
     _etape["texte"] = texte
     _etape["depuis"] = time.time()
@@ -156,6 +159,50 @@ def preparer_modele(ffmpeg: str, source: Path, sortie: Path) -> float:
         return w.getnframes() / w.getframerate()
 
 
+def neutraliser_init(torch) -> None:
+    """Remplace les fonctions d'initialisation aléatoire des poids par « ne rien faire ».
+    Sans risque ici : tous les poids sont ensuite chargés depuis le modèle téléchargé."""
+    noms = [n for n in dir(torch.nn.init) if n.endswith("_") and not n.startswith("_")]
+    for n in noms:
+        setattr(torch.nn.init, n, lambda t, *a, **k: t)
+    log(f"Initialisation aléatoire des poids neutralisée ({len(noms)} fonctions)")
+
+
+def autotest_torch() -> None:
+    """Petits tests de torch dans un processus à part : dit précisément ce qui plante sur ce PC."""
+    script = (
+        "import sys, torch\n"
+        "etapes = [\n"
+        " ('petite couche', lambda: torch.nn.Linear(64, 64)),\n"
+        " ('gros tenseur vide 200 Mo', lambda: torch.empty(50000, 1024)),\n"
+        " ('remplissage aléatoire normal 200 Mo', lambda: torch.empty(50000, 1024).normal_(0, 0.02)),\n"
+        " ('remplissage aléatoire uniforme 200 Mo', lambda: torch.empty(50000, 1024).uniform_(-1, 1)),\n"
+        " ('calcul matriciel', lambda: torch.ones(1024, 1024) @ torch.ones(1024, 1024)),\n"
+        " ('import coqui-tts', lambda: __import__('TTS.api')),\n"
+        " ('remplissage aléatoire après import coqui', lambda: torch.empty(50000, 1024).normal_(0, 0.02)),\n"
+        "]\n"
+        "for nom, f in etapes:\n"
+        "    print('TEST', nom, '...', flush=True); f(); print('TEST', nom, 'OK', flush=True)\n"
+    )
+    try:
+        r = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=600)
+        lignes = [x for x in (r.stdout + r.stderr).splitlines() if x.startswith("TEST")]
+        ok = [x[5:-3] for x in lignes if x.endswith(" OK")]
+        plante = [x[5:-4] for x in lignes if x.endswith(" ...") and x[5:-4] not in ok]
+        if r.returncode != 0 and not lignes:
+            plante = ["import de torch"]
+        log(f"Autotest torch : réussi = {ok or 'rien'} | plante sur = {plante or 'rien'} (code {r.returncode & 0xFFFFFFFF:#x})")
+    except Exception as e:
+        log(f"Autotest torch impossible : {e}")
+
+
+def version_torch() -> str:
+    r = subprocess.run([sys.executable, "-c", "import torch; print(torch.__version__)"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return (r.stdout.strip() or "?").split("+")[0]
+
+
 def charger_xtts():
     import os
 
@@ -167,6 +214,9 @@ def charger_xtts():
     import torch
     from TTS.api import TTS
     import TTS as _tts_pkg
+
+    if os.environ.get("CONCHITA_SANS_INIT") == "1":
+        neutraliser_init(torch)
 
     log(f"torch {torch.__version__} | coqui-tts {getattr(_tts_pkg, '__version__', '?')} | threads {torch.get_num_threads()} | GPU {torch.cuda.is_available()}")
     log(f"Modèle déjà présent : {taille_modele()} Mo"
@@ -204,22 +254,38 @@ def orchestrer() -> int:
     log(f"Système : {platform.platform()} / Python {platform.python_version()} / {platform.machine()}"
         f" / {platform.processor()} / {memoire_windows()}")
     args = [a for a in sys.argv[1:]]
-    for i, cfg in enumerate(CONFIGS_TORCH, 1):
-        env = dict(os.environ, **cfg, CONCHITA_CONFIG_TORCH=str(cfg or "(normal)"))
-        log(f"--- essai {i}/{len(CONFIGS_TORCH)} avec le réglage torch {cfg or '(normal)'} ---")
-        etape(f"essai {i}")
-        r = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--travailleur", *args], env=env)
-        _relire_journal()
-        code = r.returncode & 0xFFFFFFFF
-        if r.returncode == 0:
-            log(f"--- essai {i} terminé normalement ---")
-            return 0
-        if r.returncode == 1:
-            log(f"--- essai {i} : erreur Python (détails ci-dessus), pas de nouvel essai ---")
-            return 1
-        log(f"--- essai {i} : le moteur a planté (code {code:#x}, {'access violation' if code == 0xC0000005 else 'arrêt brutal'})"
-            " : on réessaie avec un autre réglage ---")
-    log("=== torch plante sur ce PC avec tous les réglages essayés : envoie outils/clonage.log et outils/clonage_plantage.log à Claude ===")
+    for tour in (1, 2):
+        etape("autotest torch")
+        log(f"torch installé : {version_torch()}")
+        autotest_torch()
+        for i, cfg in enumerate(CONFIGS_TORCH, 1):
+            env = dict(os.environ, **cfg, CONCHITA_CONFIG_TORCH=str(cfg or "(normal)"))
+            log(f"--- essai {i}/{len(CONFIGS_TORCH)} avec le réglage torch {cfg or '(normal)'} ---")
+            etape(f"essai {i}")
+            r = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--travailleur", *args], env=env)
+            _relire_journal()
+            code = r.returncode & 0xFFFFFFFF
+            if r.returncode == 0:
+                log(f"--- essai {i} terminé normalement ---")
+                return 0
+            if r.returncode == 1:
+                log(f"--- essai {i} : erreur Python (détails ci-dessus), pas de nouvel essai ---")
+                return 1
+            log(f"--- essai {i} : le moteur a planté (code {code:#x}, {'access violation' if code == 0xC0000005 else 'arrêt brutal'})"
+                " : on réessaie avec un autre réglage ---")
+        if tour == 1 and version_torch() != TORCH_REPLI:
+            etape(f"installation de torch {TORCH_REPLI}")
+            log(f"--- tout plante avec torch {version_torch()} : installation automatique de torch {TORCH_REPLI} (≈ 200 Mo), puis nouveaux essais ---")
+            r = subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
+                                f"torch=={TORCH_REPLI}", f"torchaudio=={TORCH_REPLI}",
+                                "--index-url", "https://download.pytorch.org/whl/cpu"],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace")
+            log(f"    pip : code {r.returncode} | " + " | ".join((r.stdout + r.stderr).strip().splitlines()[-3:]))
+            if r.returncode != 0:
+                break
+            continue
+        break
+    log("=== torch plante sur ce PC avec tous les réglages et versions essayés : envoie outils/clonage.log et outils/clonage_plantage.log à Claude ===")
     return 1
 
 
