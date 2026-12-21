@@ -100,6 +100,9 @@ TS = PKG["script"]["conchita_theme_son"]["variables"]
 banque = TS["banque"]; secours = PKG["script"]["conchita_annonce"]["variables"]["phrases_secours"]
 tous = {x for t in banque.values() for l in t.values() for x in l}
 verif("banque : tous les sons existent dans sons.yaml", sorted(tous - ids_yaml), [])
+verif("1.6.0 : thème livi complet (5 moments)", sorted(banque["livi"].keys()), ["depart", "fin", "fin_parfaite", "pendant", "vidage"])
+verif("1.6.0 : extraits Livi publiés", [i for x in banque["livi"].values() for i in x if not (Path(__file__).parent.parent / "docs/sons" / f"{i}.mp3").exists()], [])
+verif("1.6.0 : livi dans le réglage du thème", "livi" in PKG["input_select"]["conchita_theme"]["options"], True)
 verif("banque : tous les sons ont une phrase de secours", sorted(tous - set(secours)), [])
 verif("sons.yaml : tous les sons ont une phrase de secours", sorted(ids_yaml - set(secours)), [])
 verif("thèmes aléatoires = thèmes de la banque (hors classique)", sorted(TS["themes_aleatoires"]), sorted(k for k in banque if k != "classique"))

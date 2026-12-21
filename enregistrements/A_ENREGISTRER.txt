@@ -5,20 +5,22 @@ PHRASES A ENREGISTRER (vrais accents)
 3. Relance 1_generer_sons.bat : seuls les sons enregistrés ou modifiés sont refaits.
 Tu peux changer les mots en enregistrant : le texte ci-dessous n'est qu'une idée.
 Pour revenir à la voix générée : supprime le fichier enregistré et relance le .bat.
+Voix clonée (faite ailleurs, avec ta voix ou celle d'une personne d'accord) : dépose les
+fichiers nommés comme l'id dans le sous-dossier clones. Un vrai enregistrement reste prioritaire.
 
 
 --- BARAKI ---
-[voix générée] baraki_depart        Allez, on y va, fieu ! On est à Charlerwè, ici, hein !
-[voix générée] baraki_training      J'ai mis mon training, j'ai mis mes baskets... Han ouais, c'est parti !
-[voix générée] baraki_han_ouais     Han ouais ! Han ouaaais, fieu !
-[voix générée] baraki_kette         J'aime ta kette !
-[voix générée] baraki_crasse        Oufti, c'est crasse, ici, hein ! C'est pas possible, ça, fieu !
-[voix générée] baraki_mfi           Eh, m'fi, t'as vu toute cette poussière ? On dirait le parking du Cora, hein !
-[voix générée] baraki_pro           Ça, c'est du travail de pro, hein, une fois ! Han ouais !
-[voix générée] baraki_jupiler       Quand c'est fini, on va boire une petite Jupe, hein, fieu ?
-[voix générée] baraki_fini          C'est propre, fieu ! On est des champions, nous autres !
-[voix générée] baraki_nickel        Nickel chrome, une fois ! Han ouais !
-[voix générée] baraki_sac           Hop, tout dans le sac poubelle ! Et pas le bleu, hein, le blanc !
+[CLONÉ       ] baraki_depart        Allez, on y va, fieu ! On est à Charlerwè, ici, hein !
+[CLONÉ       ] baraki_training      J'ai mis mon training, j'ai mis mes baskets... Han ouais, c'est parti !
+[CLONÉ       ] baraki_han_ouais     Han ouais ! Han ouaaais, fieu !
+[CLONÉ       ] baraki_kette         J'aime ta kette !
+[CLONÉ       ] baraki_crasse        Oufti, c'est crasse, ici, hein ! C'est pas possible, ça, fieu !
+[CLONÉ       ] baraki_mfi           Eh, m'fi, t'as vu toute cette poussière ? On dirait le parking du Cora, hein !
+[CLONÉ       ] baraki_pro           Ça, c'est du travail de pro, hein, une fois ! Han ouais !
+[CLONÉ       ] baraki_jupiler       Quand c'est fini, on va boire une petite Jupe, hein, fieu ?
+[CLONÉ       ] baraki_fini          C'est propre, fieu ! On est des champions, nous autres !
+[CLONÉ       ] baraki_nickel        Nickel chrome, une fois ! Han ouais !
+[CLONÉ       ] baraki_sac           Hop, tout dans le sac poubelle ! Et pas le bleu, hein, le blanc !
 
 --- CLASSIQUE ---
 [voix générée] round_fight          Round one... Fight!
@@ -43,6 +45,15 @@ Pour revenir à la voix générée : supprime le fichier enregistré et relance 
 [voix générée] creole_fini          Voilààà ! C'est propre ! Vous pouvez dire merci à Conchita !
 [voix générée] creole_impeccable    Impeccaaable ! On peut manger par terre maintenant !
 [voix générée] creole_poubelle      Et hop ! Tout à la poubelle ! Bon débarras !
+
+--- LIVI ---
+[ENREGISTRÉ  ] livi_bonsoir         Bonsoir !
+[ENREGISTRÉ  ] livi_franchement     Franchement !
+[ENREGISTRÉ  ] livi_pa_pa_pa        Pa pa paaa, pa papa !
+[ENREGISTRÉ  ] livi_partage_passion Partage de la passion !
+[ENREGISTRÉ  ] livi_merci           Merciiii !
+[ENREGISTRÉ  ] livi_merci_beaucoup  Merci beaucoup !
+[ENREGISTRÉ  ] livi_tres_touchant   Très touchant.
 
 --- MORTAL_KOMBAT ---
 [voix générée] mk_versus            Conchita... versus... the dust! Fight!
