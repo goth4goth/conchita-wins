@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.5.2 (2026-12-21)
+- Correctif clonage : sur ce PC, torch plantait (« Windows fatal exception: access violation ») en construisant le modèle XTTS, juste après le téléchargement (pile complète dans `outils/clonage_plantage.log` grâce à la 1.5.1). Le clonage tourne maintenant dans un processus séparé : s'il plante, il est relancé automatiquement avec un autre réglage de torch (instructions processeur AVX2, puis de base, puis calcul sur un seul cœur), et le travail déjà fait est gardé.
+- Journal : processeur et mémoire libre du PC, réglage torch de chaque essai, code de plantage ; taille du modèle comptée aussi dans le cache Hugging Face (où coqui-tts le range réellement).
+- `6_cloner_voix.bat` signale aussi un arrêt par plantage (le code d'erreur négatif n'était pas détecté).
+- Package : seulement le numéro de version.
+
 ## 1.5.1 (2026-12-21)
 - Correctif de diagnostic du clonage : au premier essai, `clonage.log` s'arrêtait au chargement du modèle sans dire pourquoi (téléchargement de 1,8 Go interrompu ou fenêtre fermée), et `1_generer_sons.bat` gardait la voix robotique sans prévenir.
   - le modèle est maintenant téléchargé dans `outils/modeles_voix/` (visible, hors Git) ;

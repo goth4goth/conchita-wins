@@ -182,6 +182,7 @@ with tempfile.TemporaryDirectory() as d:
     (Path(d) / "a.bin").write_bytes(b"0" * 3 * 1024 * 1024)
     verif("clonage : taille du modèle suivie (Mo)", clo.taille_mo(Path(d)), 3)
     verif("clonage : dossier absent = 0 Mo", clo.taille_mo(Path(d) / "rien"), 0)
+verif("clonage : 1er essai sans réglage spécial, puis repli", (clo.CONFIGS_TORCH[0], clo.CONFIGS_TORCH[1].get("ATEN_CPU_CAPABILITY"), len(clo.CONFIGS_TORCH)), ({}, "avx2", 4))
 clo.etape("test"); verif("clonage : étape en cours notée", clo._etape["texte"], "test")
 
 # Tous les templates du fichier compilent

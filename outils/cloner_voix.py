@@ -58,6 +58,23 @@ def taille_mo(dossier: Path) -> int:
     return sum(f.stat().st_size for f in dossier.rglob("*") if f.is_file()) // (1024 * 1024)
 
 
+def taille_modele() -> int:
+    """Mo du modèle XTTS : dossier du projet + cache Hugging Face (où coqui-tts 0.29 le range)."""
+    import os
+
+    hf = Path(os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface")) / "hub"
+    return taille_mo(MODELES) + sum(taille_mo(d) for d in hf.glob("models--coqui--XTTS*")) if hf.exists() else taille_mo(MODELES)
+
+
+# Réglages essayés dans l'ordre si torch plante (« access violation ») sur ce PC.
+# ATEN_CPU_CAPABILITY limite les instructions processeur utilisées par torch ;
+# les variables OMP/MKL écartent un conflit de bibliothèques de calcul parallèle.
+CONFIGS_TORCH = [
+    {},
+    {"ATEN_CPU_CAPABILITY": "avx2"},
+    {"ATEN_CPU_CAPABILITY": "default"},
+    {"ATEN_CPU_CAPABILITY": "default", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "KMP_DUPLICATE_LIB_OK": "TRUE"},
+]
 def etape(texte: str) -> None:
     _etape["texte"] = texte
     _etape["depuis"] = time.time()
@@ -71,7 +88,7 @@ def veilleur() -> None:
         while True:
             time.sleep(30)
             log(f"  ... toujours en cours : {_etape['texte']} depuis {time.time() - _etape['depuis']:.0f} s"
-                f" | modèle sur le disque : {taille_mo(MODELES)} Mo (complet ≈ 1 800 Mo)")
+                f" | modèle sur le disque : {taille_modele()} Mo (complet ≈ 1 800 Mo)")
 
     threading.Thread(target=boucle, daemon=True).start()
 
@@ -145,19 +162,73 @@ def charger_xtts():
     os.environ.setdefault("COQUI_TOS_AGREED", "1")  # licence non commerciale acceptée dans le .bat
     MODELES.mkdir(parents=True, exist_ok=True)
     os.environ["TTS_HOME"] = str(MODELES)
+    log(f"Réglage torch : {os.environ.get('CONCHITA_CONFIG_TORCH', '(normal)')}")
     etape("import de torch et coqui-tts")
     import torch
     from TTS.api import TTS
     import TTS as _tts_pkg
 
     log(f"torch {torch.__version__} | coqui-tts {getattr(_tts_pkg, '__version__', '?')} | threads {torch.get_num_threads()} | GPU {torch.cuda.is_available()}")
-    log(f"Modèle dans {MODELES} : {taille_mo(MODELES)} Mo déjà présents"
-        + (" (premier téléchargement ≈ 1,8 Go : plusieurs minutes, NE FERME PAS la fenêtre)" if taille_mo(MODELES) < 1700 else ""))
+    log(f"Modèle déjà présent : {taille_modele()} Mo"
+        + (" (premier téléchargement ≈ 1,8 Go : plusieurs minutes, NE FERME PAS la fenêtre)" if taille_modele() < 1700 else ""))
     etape("téléchargement / chargement du modèle XTTS")
     t0 = time.time()
     tts = TTS(MODELE_XTTS).to("cpu")
-    log(f"modèle XTTS chargé en {time.time() - t0:.0f} s ({taille_mo(MODELES)} Mo sur le disque)")
+    log(f"modèle XTTS chargé en {time.time() - t0:.0f} s ({taille_modele()} Mo sur le disque)")
     return tts
+
+
+def memoire_windows() -> str:
+    try:
+        import ctypes
+
+        class MEM(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                        ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                        ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                        ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                        ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+        m = MEM(); m.dwLength = ctypes.sizeof(MEM)
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+        return f"RAM {m.ullTotalPhys / 2**30:.1f} Go dont {m.ullAvailPhys / 2**30:.1f} Go libres"
+    except Exception:
+        return "RAM inconnue"
+
+
+def orchestrer() -> int:
+    """Lance le clonage dans un processus séparé. S'il plante (access violation de torch),
+    on réessaie avec le réglage suivant de CONFIGS_TORCH ; le travail déjà fait est gardé."""
+    import os
+
+    log(f"=== Clonage de voix Conchita - {datetime.now():%Y-%m-%d %H:%M:%S} ===")
+    log(f"Système : {platform.platform()} / Python {platform.python_version()} / {platform.machine()}"
+        f" / {platform.processor()} / {memoire_windows()}")
+    args = [a for a in sys.argv[1:]]
+    for i, cfg in enumerate(CONFIGS_TORCH, 1):
+        env = dict(os.environ, **cfg, CONCHITA_CONFIG_TORCH=str(cfg or "(normal)"))
+        log(f"--- essai {i}/{len(CONFIGS_TORCH)} avec le réglage torch {cfg or '(normal)'} ---")
+        etape(f"essai {i}")
+        r = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--travailleur", *args], env=env)
+        _relire_journal()
+        code = r.returncode & 0xFFFFFFFF
+        if r.returncode == 0:
+            log(f"--- essai {i} terminé normalement ---")
+            return 0
+        if r.returncode == 1:
+            log(f"--- essai {i} : erreur Python (détails ci-dessus), pas de nouvel essai ---")
+            return 1
+        log(f"--- essai {i} : le moteur a planté (code {code:#x}, {'access violation' if code == 0xC0000005 else 'arrêt brutal'})"
+            " : on réessaie avec un autre réglage ---")
+    log("=== torch plante sur ce PC avec tous les réglages essayés : envoie outils/clonage.log et outils/clonage_plantage.log à Claude ===")
+    return 1
+
+
+def _relire_journal() -> None:
+    """Le processus de travail a écrit dans le même journal : on le recharge pour ne rien écraser."""
+    try:
+        _lignes[:] = JOURNAL.read_text(encoding="utf-8").rstrip("\n").split("\n")
+    except Exception:
+        pass
 
 
 def main() -> int:
@@ -166,11 +237,13 @@ def main() -> int:
     ap.add_argument("--seulement", nargs="*", help="ids des sons à cloner")
     ap.add_argument("--tout", action="store_true", help="refait aussi les clones inchangés")
     ap.add_argument("--simulation", action="store_true", help="n'appelle pas le modèle (test)")
+    ap.add_argument("--travailleur", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args()
+    if not args.travailleur:
+        return orchestrer()
+    _relire_journal()  # on continue le journal de l'orchestrateur
 
-    log(f"=== Clonage de voix Conchita - {datetime.now():%Y-%m-%d %H:%M:%S} ===")
     veilleur()
-    log(f"Système : {platform.platform()} / Python {platform.python_version()} / {platform.machine()}")
     conf = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
     CLONES.mkdir(parents=True, exist_ok=True)
     ffmpeg = trouver_ffmpeg()
@@ -250,7 +323,7 @@ def main() -> int:
 if __name__ == "__main__":
     import faulthandler
 
-    _plantage = open(JOURNAL_PLANTAGE, "w", encoding="utf-8")
+    _plantage = open(JOURNAL_PLANTAGE, "a" if "--travailleur" in sys.argv else "w", encoding="utf-8")
     faulthandler.enable(file=_plantage)  # plantage natif (mémoire, DLL) : la pile est écrite ici
     try:
         sys.exit(main())
