@@ -28,5 +28,5 @@
 1. Ajouter une entrée dans `outils/sons.yaml` (id, texte, effet).
 2. Ajouter sa phrase dans `phrases_secours` de `conchita.yaml`.
 3. L'utiliser via `script.conchita_annonce` (`sons: ["mon_id"]`), ou l'ajouter dans la `banque` de `script.conchita_theme_son` (seule liste des sons par thème et par moment), régénérer, publier, vérifier.
-5. Audio maison : `enregistrements/<id>.*` (vrai) > `enregistrements/clones/<id>.wav` (6_cloner_voix.bat, XTTS local, extrait `modele_<theme>.*`) > edge-tts. Les bruts ne sont jamais publiés (.gitignore).
+5. Audio maison : `enregistrements/<id>.*` (vrai) > `enregistrements/clones/<id>.*` (voix clonée ailleurs ; le XTTS local a été retiré en 1.5.4 : access violation systématique sur ce PC, ne pas le remettre) > edge-tts. Les bruts ne sont jamais publiés (.gitignore).
 4. Le thème `classique` doit rester identique aux annonces d'avant la 1.4.0 (testé). `1_generer_sons.bat` ne refait que les sons nouveaux ou modifiés (`outils/empreintes_sons.json`).

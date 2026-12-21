@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.5.4 (2026-12-21)
+- **Clonage de voix local retiré** : sur ce PC, le moteur XTTS plantait systématiquement (access violation) et a fini par geler le PC. `6_cloner_voix.bat` et `outils/cloner_voix.py` sont supprimés pour qu'il ne soit plus relancé par erreur.
+- Nouveau **`nettoyer_clonage.bat`** (à lancer une fois) : supprime uniquement ce que le clonage avait installé (`outils/.venv_clone` ≈ 2,4 Go, modèle de voix s'il existe, cache de téléchargement pip), propose de désinstaller Python 3.12 (question, réponse N par défaut si tu t'en sers ailleurs). Journal dans `outils/nettoyage.log`. Fichiers verrouillés par Windows : redémarrer puis relancer.
+- Inchangé : vrais enregistrements prioritaires, puis voix clonée déposée dans `enregistrements/clones/` (clonage fait ailleurs), puis voix générée.
+- Package : seulement le numéro de version.
+
 ## 1.5.3 (2026-12-21)
 - Correctif clonage : le journal de la 1.5.2 montre que torch plante (access violation) toujours au même moment, en **remplissant au hasard les poids** du modèle pendant sa construction (Ryzen, 32 Go, quel que soit le réglage processeur). Nouveau réglage essayé : ce remplissage est neutralisé (sans effet sur le résultat : les poids sont ensuite chargés depuis le modèle téléchargé).
 - Si tout plante encore, **torch 2.6.0 est installé automatiquement** (≈ 200 Mo) et les essais sont refaits.

@@ -163,12 +163,19 @@ verif("empreintes : les 6 sons historiques ne seront pas refaits", [i for i, x i
 verif("empreinte : enregistrement != voix générée", gen.empreinte(s0, "v", "edge-tts") != gen.empreinte(s0, "v", "enregistrement:abc"), True)
 
 
-# ---------------- Clonage de voix (1.5.0) ----------------
-spec2 = importlib.util.spec_from_file_location("clo", Path(__file__).parent.parent / "outils/cloner_voix.py")
-clo = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(clo)
-verif("clone : lettres étirées ramenées", clo.texte_pour_clone({"texte": "Oh la la laaaa... c'est terrrrrible !"}), "Oh la la la, c'est terrible !")
-verif("clone : texte_clone prioritaire", clo.texte_pour_clone({"texte": "x", "texte_clone": "Bonjour"}), "Bonjour")
-verif("clone : double lettre normale gardée", clo.texte_pour_clone({"texte": "Madonne, la poubelle"}), "Madonne, la poubelle")
+# ---------------- Clonage local retiré (1.5.4), priorité des fichiers gardée ----------------
+RACINE = Path(__file__).parent.parent
+verif("1.5.4 : clonage XTTS local retiré (plantait le PC)", [f for f in ("6_cloner_voix.bat", "outils/cloner_voix.py") if (RACINE / f).exists()], [])
+_bat = (RACINE / "nettoyer_clonage.bat").read_text(encoding="ascii")
+_cibles = sorted(set(re.findall(r'call :supprimer "([^"]+)"', _bat)))
+verif("nettoyage : ne supprime que les restes du clonage", _cibles, sorted([
+    "outils\\.venv_clone", "outils\\modeles_voix",
+    "%LOCALAPPDATA%\\tts\\tts_models--multilingual--multi-dataset--xtts_v2",
+    "%USERPROFILE%\\.cache\\huggingface\\hub\\models--coqui--XTTS-v2"]))
+verif("nettoyage : rmdir seulement sur les cibles prévues ou le cache pip", sorted(set(re.findall(r'rmdir /s /q "([^"]+)"', _bat))), sorted(['%LOCALAPPDATA%\\pip\\cache', '%~1']))
+verif("nettoyage : Python 3.12 désinstallé seulement après question", _bat.index("choice /C ON") < _bat.index("py uninstall 3.12"), True)
+verif("nettoyage : fichier en CRLF", b"\r\n" in (RACINE / "nettoyer_clonage.bat").read_bytes(), True)
+verif("générateur : plus aucune mention de 6_cloner_voix", "6_cloner_voix" in (RACINE / "outils/generer_sons.py").read_text(encoding="utf-8"), False)
 with tempfile.TemporaryDirectory() as d:
     gen.ENREGISTREMENTS = Path(d); (Path(d) / "clones").mkdir()
     (Path(d) / "clones" / "creole_dos.wav").write_bytes(b"x")
@@ -178,19 +185,6 @@ with tempfile.TemporaryDirectory() as d:
     (Path(d) / "modele_creole.m4a").write_bytes(b"x")
     verif("le modèle n'est pas pris pour un son", gen.trouver_enregistrement("modele_creole") is None or "modele_creole" not in ids_yaml, True)
 
-with tempfile.TemporaryDirectory() as d:
-    (Path(d) / "a.bin").write_bytes(b"0" * 3 * 1024 * 1024)
-    verif("clonage : taille du modèle suivie (Mo)", clo.taille_mo(Path(d)), 3)
-    verif("clonage : dossier absent = 0 Mo", clo.taille_mo(Path(d) / "rien"), 0)
-verif("clonage : 1er essai normal, puis sans remplissage aléatoire", (clo.CONFIGS_TORCH[0], clo.CONFIGS_TORCH[1].get("CONCHITA_SANS_INIT"), len(clo.CONFIGS_TORCH)), ({}, "1", 3))
-class _FakeInit: pass
-class _FakeTorch:
-    class nn: init = _FakeInit
-for _n in ("normal_", "uniform_", "kaiming_uniform_", "xavier_uniform_"):
-    setattr(_FakeInit, _n, staticmethod(lambda t, *a, **k: 1 / 0))
-clo.neutraliser_init(_FakeTorch)
-verif("clonage : remplissage aléatoire neutralisé (renvoie le tenseur tel quel)", [getattr(_FakeInit, n)("T", 0, 1) for n in ("normal_", "uniform_", "kaiming_uniform_")], ["T", "T", "T"])
-clo.etape("test"); verif("clonage : étape en cours notée", clo._etape["texte"], "test")
 
 # Tous les templates du fichier compilent
 n = 0

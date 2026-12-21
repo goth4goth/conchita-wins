@@ -93,7 +93,7 @@ def _audio_dans(dossier: Path, sid: str) -> Path | None:
 
 def trouver_enregistrement(sid: str) -> Path | None:
     """Audio maison pour ce son (nom = id, extension libre).
-    Priorité : vrai enregistrement (enregistrements/) > voix clonée (enregistrements/clones/, 6_cloner_voix.bat)."""
+    Priorité : vrai enregistrement (enregistrements/) > voix clonée (enregistrements/clones/, ex. clonage en ligne avec ta voix)."""
     return _audio_dans(ENREGISTREMENTS, sid) or _audio_dans(ENREGISTREMENTS / "clones", sid)
 
 
@@ -115,9 +115,8 @@ def ecrire_liste_a_enregistrer(conf: dict) -> None:
         "3. Relance 1_generer_sons.bat : seuls les sons enregistrés ou modifiés sont refaits.",
         "Tu peux changer les mots en enregistrant : le texte ci-dessous n'est qu'une idée.",
         "Pour revenir à la voix générée : supprime le fichier enregistré et relance le .bat.",
-        "Voix clonée (6_cloner_voix.bat) : dépose modele_creole.m4a / modele_baraki.m4a (15-30 s de",
-        "ta voix ou d'une personne d'accord, avec l'accent) : toutes les phrases du thème sont générées",
-        "avec cette voix (dossier clones). Un vrai enregistrement reste prioritaire sur le clone.",
+        "Voix clonée (faite ailleurs, avec ta voix ou celle d'une personne d'accord) : dépose les",
+        "fichiers nommés comme l'id dans le sous-dossier clones. Un vrai enregistrement reste prioritaire.",
         "",
     ]
     theme_prec = None
@@ -305,16 +304,12 @@ def main() -> int:
 
     ecrire_index(conf)
     ecrire_liste_a_enregistrer(conf)
-    # Modèle de voix déposé mais aucun clone : on le dit clairement (cause n°1 de « rien n'a changé »)
+    # Compte des voix clonées par thème (fichiers déposés dans enregistrements/clones/)
     for theme in sorted({x.get("theme", "classique") for x in conf["sons"]}):
-        modele = _audio_dans(ENREGISTREMENTS, f"modele_{theme}")
         ids = [x["id"] for x in conf["sons"] if x.get("theme", "classique") == theme]
         clones = [i for i in ids if _audio_dans(ENREGISTREMENTS / "clones", i)]
-        if modele and not clones:
-            print(f"\n!! {modele.name} est là mais aucune voix clonée pour « {theme} » : lance d'abord "
-                  "6_cloner_voix.bat jusqu'au bout (voir outils\\clonage.log), puis relance ce .bat.")
-        elif modele:
-            print(f"Thème « {theme} » : {len(clones)}/{len(ids)} phrase(s) avec la voix clonée.")
+        if clones:
+            print(f"Thème « {theme} » : {len(clones)}/{len(ids)} phrase(s) avec une voix clonée.")
     print(f"\nSons écrits dans : {SORTIE}")
     print(f"Phrases à enregistrer (vrais accents) : {ENREGISTREMENTS / 'A_ENREGISTRER.txt'}")
     print("Écoute-les, puis publie le dossier sur GitHub (voir GUIDE.md, étape 2).")

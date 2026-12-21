@@ -26,7 +26,7 @@ Ton robot aspirateur Dreame X40 **Conchita** se fait annoncer sur tous tes Echo,
 2_verifier_sons.bat          vérifie les sons en local et en ligne (rapport complet)
 3_installer_home_assistant.bat  installe Home Assistant dans Hyper-V (démarre ensuite tout seul avec Windows)
 4_diagnostic_home_assistant.bat diagnostic complet de la VM et du réseau (lecture seule)
-6_cloner_voix.bat            voix avec accent : clone ta voix (extrait de 20 s) pour les thèmes, gratuit, sur le PC
+nettoyer_clonage.bat         libère l'espace laissé par l'ancien clonage de voix (1.5.x), une seule fois
 5_accelerer_reseau_vm.bat    accélère les téléchargements de la VM (réversible : « annuler »)
 demarrer_home_assistant.bat  uniquement pour une installation VirtualBox (option)
 outils/sons.yaml             phrases, voix et adresse publique des sons  ← à personnaliser
