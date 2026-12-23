@@ -392,6 +392,15 @@ sons:
     theme: livi
     quand: "Pendant le ménage (thème Livi)"
 
+  - id: livi_blagounette
+    texte: "P'tite blagounette : Gad Elmaleh m'a prêté sa veste... et finalement, elle m'allait bien !"
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: livi
+    quand: "Pendant le ménage (thème Livi)"
+
   - id: livi_pa_pa_pa
     texte: "Pa pa paaa, pa papa !"
     voix: "fr-FR-DeniseNeural"

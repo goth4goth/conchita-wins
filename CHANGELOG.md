@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 1.7.2 (2026-12-23)
+- Thème **Livi** : troisième nouvel extrait `livi_blagounette` (la p'tite blagounette de la veste), joué tel quel, ajouté au tirage au hasard **pendant le ménage**. Les autres extraits ne changent pas (testé).
+
 ## 1.7.1 (2026-12-23)
 - Thème **Livi** : deux nouveaux extraits, `livi_compte` (« … 9, 10, 11, 12, 13, 14 ! ») et `livi_ancienne_strat` (« C'était l'ancienne strat… heuu »), joués tels quels, ajoutés au tirage au hasard **pendant le ménage**. Les 7 extraits existants ne changent pas (testé). Couvert par l'accord de Livi du 21/12/2026.
 
