@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.8.1 (2026-12-23)
+- Correctif probable « certains sons ne sortent que sur l'Echo piscine » (ex. Livi « ça me fait plaisir », joué au vidage juste après l'annonce de fin) : les fichiers sont au même format que les autres (vérifié), mais deux annonces envoyées coup sur coup pouvaient se couper sur certains Echo. **Chaque annonce attend maintenant la fin de ses sons** (durée connue de chaque MP3, `durees_sons`) avant que la suivante parte (script en file d'attente).
+- Nouveau script **« Conchita - test de diffusion sur les Echo »** : 4 étapes annoncées à voix haute (tous les Echo, chaque Echo un par un, deux annonces collées comme avant, deux annonces avec attente). Le journal note l'état de chaque Echo à chaque envoi.
+- Traces : `ANNONCE envoyée … | attente=… | etats=…` (état et dernier appel de chaque Echo), `ANNONCE terminée`, `DIFFUSION …`.
+- « Écouter un thème » : l'annonce attend déjà la fin du son, petite pause de 2 s entre deux sons.
+
 ## 1.8.0 (2026-12-23)
 - **Petites phrases plus fréquentes** : une phrase **garantie toutes les 3 minutes** pendant le ménage (avant : vérification toutes les 5 min avec une chance sur deux, soit une phrase toutes les 10 min en moyenne). Démarrage dès 1 min de nettoyage (avant 3 min, remis à zéro à chaque lavage des serpillières).
 - Nouveau réglage **« Conchita - minutes entre deux petites phrases »** (Entrées) : 1, 2, 3 (défaut), 4, 5, 10 ou 15 min, modifiable sans recoller le package.

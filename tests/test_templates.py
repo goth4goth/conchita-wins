@@ -234,13 +234,24 @@ verif("1.8.0 : pas de phrase 2 min après la précédente (réglage 3)", _pret(2
 verif("1.8.0 : phrase 3 min après la précédente (réglage 3)", _pret(3), "True")
 verif("1.8.0 : réglage 10 min respecté", (_pret(9, "10"), _pret(10, "10")), ("False", "True"))
 verif("1.8.0 : réglage illisible -> 3 min", _pret(3, "unknown"), "True")
-_du = TS["durees_sons"]
+_du = PKG["script"]["conchita_annonce"]["variables"]["durees_sons"]
 _reel = {f.stem: f.stat().st_size * 8 / 48000 for f in (Path(__file__).parent.parent / "docs/sons").glob("*.mp3")}
 verif("1.8.0 : durée connue pour chaque son de la banque", sorted(tous - set(_du)), [])
 verif("1.8.0 : durées cohérentes avec les MP3 (±1,5 s)", sorted(k for k, v in _du.items() if k in _reel and abs(v - _reel[k]) > 1.5), [])
 verif("1.8.0 : son le plus long plus court que l'intervalle mini (1 min) + marge", max(_du[x] for t in banque.values() for x in t.get("pendant", [])) <= 60, True)
-_ec = PKG["script"]["conchita_theme_son"]
-verif("1.8.0 : écoute attend la fin de chaque son", "durees_sons.get(repeat.item" in str(_ec), True)
+_an = PKG["script"]["conchita_annonce"]
+verif("1.8.1 : l'annonce attend la fin des sons (file d'attente)", (_an["mode"], "duree_estimee | int" in str(_an["sequence"])), ("queued", True))
+_v = calc_vars(faire_env(base_etats, jour, attrs), {"sons": ["livi_merci", "livi_tres_touchant"], "texte": ""})
+verif("1.8.1 : durée estimée = somme des sons + 2 s", _v["duree_estimee"], _du["livi_merci"] + _du["livi_tres_touchant"] + 2)
+_v = calc_vars(faire_env(base_etats, jour, attrs), {"sons": ["son_inconnu"], "texte": "Étape 1, tous les Echo."})
+verif("1.8.1 : son sans durée connue -> 6 s, texte compté", _v["duree_estimee"], 6 + 2 + 2)
+verif("1.8.1 : attente désactivable (tests)", "sans_attente" in _an["fields"] and "not (sans_attente | default(false))" in str(_an["sequence"]), True)
+verif("1.8.1 : écoute d'un thème : petite pause seulement (l'annonce attend déjà)", "seconds: 2" in Path(__file__).parent.parent.joinpath("homeassistant/packages/conchita.yaml").read_text(encoding="utf-8"), True)
+_td = PKG["script"]["conchita_test_diffusion"]
+_txt = str(_td["sequence"])
+verif("1.8.1 : test de diffusion en 4 étapes tracées", [f"étape {i}" in _txt for i in (1, 2, 3, 4)], [True] * 4)
+verif("1.8.1 : son testé par défaut = Livi « ça me fait plaisir »", "livi_tres_touchant" in _td["variables"]["le_son"] and "livi_tres_touchant" in ids_yaml, True)
+verif("1.8.1 : étape 3 sans attente, étape 4 avec", _txt.count("'sans_attente': True"), 1)
 
 # Tous les templates du fichier compilent
 n = 0

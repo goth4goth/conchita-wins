@@ -1,5 +1,5 @@
 # =====================================================================
-#  CONCHITA WINS - package Home Assistant  (version 1.8.0)
+#  CONCHITA WINS - package Home Assistant  (version 1.8.1)
 #
 #  Lit les événements de l'intégration Dreame Vacuum (Tasshack) et
 #  fait des annonces sur les Echo via Alexa Media Player.
@@ -106,6 +106,10 @@ script:
         example: false
       simulation:
         description: "N'envoie rien, écrit seulement dans le journal"
+        example: false
+      sans_attente:
+        name: "Sans attente"
+        description: "Optionnel (tests) : ne pas attendre la fin de l'annonce"
         example: false
       cible:
         description: "Optionnel : un Echo précis (ignore les exclusions)"
@@ -221,108 +225,7 @@ script:
         quiz_bonne_reponse: "Bonne réponse ! Conchita repart avec une maison toute propre !"
         quiz_jackpot: "Un sans-faute ! Conchita décroche le jackpot !"
         quiz_cadeau: "Et pour vous remercier... un sac de poussière en cadeau !"
-      secours: "{{ is_state('input_boolean.conchita_mode_secours', 'on') }}"
-      ssml: >-
-        {%- if secours -%}
-        {%- for s in liste_sons[:5] -%}{{ phrases_secours.get(s, s) }} {% endfor -%}
-        {%- else -%}
-        {%- for s in liste_sons[:5] -%}<audio src='{{ base }}/{{ s }}.mp3'/>{%- endfor -%}
-        {%- endif -%}
-        {{- ' ' ~ texte_propre if texte_propre else '' -}}
-      silence_actif: >-
-        {%- set d = states('input_datetime.conchita_silence_debut') -%}
-        {%- set f = states('input_datetime.conchita_silence_fin') -%}
-        {%- set n = now().strftime('%H:%M:%S') -%}
-        {%- set actif = is_state('input_boolean.conchita_silence_nuit', 'on') and d != f and d not in ['unknown', 'unavailable'] -%}
-        {{- actif and ((d <= n and n < f) if d < f else (n >= d or n < f)) -}}
-      exclus: >-
-        {{- states('input_text.conchita_echos_exclus').split(',') | map('trim') | map('lower') | reject('eq', '') | list
-           if states('input_text.conchita_echos_exclus') not in ['unknown', 'unavailable'] else [] -}}
-      cibles: >-
-        {%- if cible is defined and cible -%}
-        {{- (cible if cible is list else [cible]) | list -}}
-        {%- else -%}
-        {%- set ns = namespace(l=[]) -%}
-        {%- for e in integration_entities('alexa_media') if e.startswith('media_player.') and states(e) not in ['unavailable', 'unknown'] -%}
-          {%- set nom = (e ~ ' ' ~ (state_attr(e, 'friendly_name') | string)) | lower -%}
-          {%- if exclus | select('in', nom) | list | count == 0 -%}{%- set ns.l = ns.l + [e] -%}{%- endif -%}
-        {%- endfor -%}
-        {{- ns.l -}}
-        {%- endif -%}
-      autorise: "{{ (forcer | default(false)) or (is_state('input_boolean.conchita_sons', 'on') and not silence_actif) }}"
-    sequence:
-      - action: system_log.write
-        data:
-          logger: conchita.trace
-          level: warning
-          message: >-
-            ANNONCE demandée | sons={{ liste_sons }} | texte='{{ texte_propre }}' | autorisée={{ autorise }}
-            (sons_on={{ states('input_boolean.conchita_sons') }}, silence={{ silence_actif }}, forcer={{ forcer | default(false) }})
-            | cibles={{ cibles }} | exclus={{ exclus }} | cible_forcee='{{ cible | default('') }}' | base='{{ base }}' | simulation={{ simulation | default(false) }}
-            | secours={{ secours }} | ssml={{ ssml }}
-      - if:
-          - condition: template
-            value_template: "{{ not secours and (base == '' or not base.startswith('https://')) }}"
-        then:
-          - action: persistent_notification.create
-            data:
-              notification_id: conchita_config
-              title: "Conchita : adresse des sons manquante"
-              message: "Renseigne l'entrée « Conchita - adresse des sons » (GUIDE étape 6). Valeur actuelle : '{{ base }}'"
-          - stop: "URL des sons non configurée"
-      - if:
-          - condition: template
-            value_template: "{{ cibles | count == 0 }}"
-        then:
-          - action: persistent_notification.create
-            data:
-              notification_id: conchita_config
-              title: "Conchita : aucun Echo trouvé"
-              message: "Alexa Media Player ne fournit aucun Echo disponible (ou tous sont exclus). Lance le script « Conchita - diagnostic »."
-          - stop: "Aucune cible Alexa"
-      - condition: template
-        value_template: "{{ autorise and not (simulation | default(false)) }}"
-      - action: notify.alexa_media
-        data:
-          message: "{{ ssml }}"
-          target: "{{ cibles }}"
-          data:
-            type: tts
-      - action: system_log.write
-        data:
-          logger: conchita.trace
-          level: warning
-          message: "ANNONCE envoyée à {{ cibles | count }} Echo : {{ cibles }}"
-
-  # -------------------------------------------------------------------
-  # Thèmes (1.4.0) : choisit le son selon le thème du ménage en cours.
-  # moment : depart (tire aussi le thème), pendant, fin, vidage, ou
-  # "tout" (écoute de toute la banque d'un thème, un son après l'autre).
-  # La banque ci-dessous est la SEULE liste des sons par thème.
-  # -------------------------------------------------------------------
-  conchita_theme_son:
-    alias: "Conchita - son du thème"
-    icon: mdi:drama-masks
-    mode: queued
-    max: 10
-    fields:
-      moment:
-        description: "depart, pendant, fin, vidage ou tout"
-        example: "pendant"
-      parfait:
-        description: "Fin sans aucun problème pendant le cycle (ajoute le son de victoire parfaite)"
-        example: true
-      texte:
-        description: "Phrase optionnelle dite par Alexa après les sons"
-        example: ""
-      theme_force:
-        description: "Optionnel : impose un thème (sinon thème du ménage en cours)"
-        example: "foot"
-      cible:
-        description: "Optionnel : un Echo précis"
-        example: "media_player.cuisine_echo_cuisine"
-    variables:
-      # durée (s, arrondie au-dessus) de chaque son, pour « écouter un thème » (1.8.0, testé)
+      # durée (s, arrondie au-dessus) de chaque son, l'annonce attend la fin des sons avant la suivante (1.8.1, testé)
       durees_sons:
         agent_cible: 8
         agent_couverture: 7
@@ -430,6 +333,131 @@ script:
         quiz_question: 6
         round_fight: 6
         test: 7
+      secours: "{{ is_state('input_boolean.conchita_mode_secours', 'on') }}"
+      ssml: >-
+        {%- if secours -%}
+        {%- for s in liste_sons[:5] -%}{{ phrases_secours.get(s, s) }} {% endfor -%}
+        {%- else -%}
+        {%- for s in liste_sons[:5] -%}<audio src='{{ base }}/{{ s }}.mp3'/>{%- endfor -%}
+        {%- endif -%}
+        {{- ' ' ~ texte_propre if texte_propre else '' -}}
+      # 1.8.1 : durée estimée de l'annonce (sons + texte lu par Alexa), en secondes
+      duree_estimee: >-
+        {%- if secours -%}{{ (ssml | length / 14) | round(0, 'ceil') | int + 2 }}
+        {%- else -%}
+          {%- set ns = namespace(t=0) -%}
+          {%- for s in liste_sons[:5] -%}{%- set ns.t = ns.t + (durees_sons.get(s, 6) | int) -%}{%- endfor -%}
+          {{- ns.t + ((texte_propre | length / 14) | round(0, 'ceil') | int) + 2 -}}
+        {%- endif -%}
+      silence_actif: >-
+        {%- set d = states('input_datetime.conchita_silence_debut') -%}
+        {%- set f = states('input_datetime.conchita_silence_fin') -%}
+        {%- set n = now().strftime('%H:%M:%S') -%}
+        {%- set actif = is_state('input_boolean.conchita_silence_nuit', 'on') and d != f and d not in ['unknown', 'unavailable'] -%}
+        {{- actif and ((d <= n and n < f) if d < f else (n >= d or n < f)) -}}
+      exclus: >-
+        {{- states('input_text.conchita_echos_exclus').split(',') | map('trim') | map('lower') | reject('eq', '') | list
+           if states('input_text.conchita_echos_exclus') not in ['unknown', 'unavailable'] else [] -}}
+      cibles: >-
+        {%- if cible is defined and cible -%}
+        {{- (cible if cible is list else [cible]) | list -}}
+        {%- else -%}
+        {%- set ns = namespace(l=[]) -%}
+        {%- for e in integration_entities('alexa_media') if e.startswith('media_player.') and states(e) not in ['unavailable', 'unknown'] -%}
+          {%- set nom = (e ~ ' ' ~ (state_attr(e, 'friendly_name') | string)) | lower -%}
+          {%- if exclus | select('in', nom) | list | count == 0 -%}{%- set ns.l = ns.l + [e] -%}{%- endif -%}
+        {%- endfor -%}
+        {{- ns.l -}}
+        {%- endif -%}
+      autorise: "{{ (forcer | default(false)) or (is_state('input_boolean.conchita_sons', 'on') and not silence_actif) }}"
+    sequence:
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: >-
+            ANNONCE demandée | sons={{ liste_sons }} | texte='{{ texte_propre }}' | autorisée={{ autorise }}
+            (sons_on={{ states('input_boolean.conchita_sons') }}, silence={{ silence_actif }}, forcer={{ forcer | default(false) }})
+            | cibles={{ cibles }} | exclus={{ exclus }} | cible_forcee='{{ cible | default('') }}' | base='{{ base }}' | simulation={{ simulation | default(false) }}
+            | secours={{ secours }} | ssml={{ ssml }}
+      - if:
+          - condition: template
+            value_template: "{{ not secours and (base == '' or not base.startswith('https://')) }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: conchita_config
+              title: "Conchita : adresse des sons manquante"
+              message: "Renseigne l'entrée « Conchita - adresse des sons » (GUIDE étape 6). Valeur actuelle : '{{ base }}'"
+          - stop: "URL des sons non configurée"
+      - if:
+          - condition: template
+            value_template: "{{ cibles | count == 0 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: conchita_config
+              title: "Conchita : aucun Echo trouvé"
+              message: "Alexa Media Player ne fournit aucun Echo disponible (ou tous sont exclus). Lance le script « Conchita - diagnostic »."
+          - stop: "Aucune cible Alexa"
+      - condition: template
+        value_template: "{{ autorise and not (simulation | default(false)) }}"
+      - action: notify.alexa_media
+        data:
+          message: "{{ ssml }}"
+          target: "{{ cibles }}"
+          data:
+            type: tts
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: >-
+            ANNONCE envoyée à {{ cibles | count }} Echo : {{ cibles }} | sons={{ liste_sons }} | attente={{ duree_estimee }} s
+            | etats={% for c in cibles %}{{ c }}={{ states(c) }} (dernier_appel={{ state_attr(c, 'last_called') }}) {% endfor %}
+      # 1.8.1 : attend la fin de l'annonce, pour que la suivante (ex. vidage juste après la fin)
+      # ne coupe pas celle-ci sur certains Echo. Le script est en file d'attente (queued).
+      - if:
+          - condition: template
+            value_template: "{{ not (sans_attente | default(false)) }}"
+        then:
+          - delay:
+              seconds: "{{ duree_estimee | int }}"
+          - action: system_log.write
+            data:
+              logger: conchita.trace
+              level: warning
+              message: >-
+                ANNONCE terminée ({{ duree_estimee }} s) | etats={% for c in cibles %}{{ c }}={{ states(c) }} {% endfor %}
+
+  # -------------------------------------------------------------------
+  # Thèmes (1.4.0) : choisit le son selon le thème du ménage en cours.
+  # moment : depart (tire aussi le thème), pendant, fin, vidage, ou
+  # "tout" (écoute de toute la banque d'un thème, un son après l'autre).
+  # La banque ci-dessous est la SEULE liste des sons par thème.
+  # -------------------------------------------------------------------
+  conchita_theme_son:
+    alias: "Conchita - son du thème"
+    icon: mdi:drama-masks
+    mode: queued
+    max: 10
+    fields:
+      moment:
+        description: "depart, pendant, fin, vidage ou tout"
+        example: "pendant"
+      parfait:
+        description: "Fin sans aucun problème pendant le cycle (ajoute le son de victoire parfaite)"
+        example: true
+      texte:
+        description: "Phrase optionnelle dite par Alexa après les sons"
+        example: ""
+      theme_force:
+        description: "Optionnel : impose un thème (sinon thème du ménage en cours)"
+        example: "foot"
+      cible:
+        description: "Optionnel : un Echo précis"
+        example: "media_player.cuisine_echo_cuisine"
+    variables:
       themes_aleatoires: ["mortal_kombat", "livi", "foot", "avion", "nasa", "documentaire", "agent_secret", "gps", "quiz"]
       # en pause (1.7.0) : banques gardées pour plus tard, hors réglage et hors tirage
       themes_en_pause: ["creole", "baraki"]
@@ -578,9 +606,9 @@ script:
                     texte: "{{ repeat.item | replace('_', ' ') }}"
                     forcer: true
                     cible: "{{ la_cible }}"
-                # 1.8.0 : attend la fin du son (durée en s, outils/sons.yaml -> docs/sons) + 4 s
+                # 1.8.1 : l'annonce attend déjà la fin du son ; petite pause entre deux sons
                 - delay:
-                    seconds: "{{ durees_sons.get(repeat.item, 3) | int + 4 }}"
+                    seconds: 2
           - stop: "Écoute du thème terminée"
       - if:
           - condition: template
@@ -643,6 +671,106 @@ script:
   # (Paramètres > Système > Journaux, chercher "conchita"), puis
   # joue le son de test sur chaque Echo, un par un, en disant son nom.
   # -------------------------------------------------------------------
+  # -------------------------------------------------------------------
+  # 1.8.1 : test de diffusion sur les Echo, en 4 étapes annoncées à voix haute.
+  # Note pour chaque étape sur quels Echo tu entends le son, puis envoie le
+  # journal complet : il contient l'état de chaque Echo à chaque envoi.
+  # -------------------------------------------------------------------
+  conchita_test_diffusion:
+    alias: "Conchita - test de diffusion sur les Echo"
+    icon: mdi:speaker-multiple
+    mode: single
+    fields:
+      son:
+        name: "Son"
+        description: "Son à tester (par défaut celui de Livi « ça me fait plaisir »)"
+        example: "livi_tres_touchant"
+        selector:
+          text:
+    variables:
+      le_son: "{{ son | default('livi_tres_touchant', true) | string | trim }}"
+      exclus: >-
+        {{- states('input_text.conchita_echos_exclus').split(',') | map('trim') | map('lower') | reject('eq', '') | list
+           if states('input_text.conchita_echos_exclus') not in ['unknown', 'unavailable'] else [] -}}
+      tous_alexa: >-
+        {{- integration_entities('alexa_media') | select('match', 'media_player\\.') | list -}}
+      echos: >-
+        {%- set ns = namespace(l=[]) -%}
+        {%- for e in tous_alexa if states(e) not in ['unavailable', 'unknown'] -%}
+          {%- set nom = (e ~ ' ' ~ (state_attr(e, 'friendly_name') | string)) | lower -%}
+          {%- if exclus | select('in', nom) | list | count == 0 -%}{%- set ns.l = ns.l + [e] -%}{%- endif -%}
+        {%- endfor -%}
+        {{- ns.l -}}
+    sequence:
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: >-
+            DIFFUSION début | son={{ le_son }} | exclus={{ exclus }} | echos_retenus={{ echos }}
+            | tous={% for e in tous_alexa %}{{ e }} ('{{ state_attr(e, 'friendly_name') }}')={{ states(e) }} {% endfor %}
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: "DIFFUSION étape 1 : le son sur tous les Echo en même temps"
+      - action: script.conchita_annonce
+        data:
+          sons: ["{{ le_son }}"]
+          texte: "Étape 1, tous les Echo."
+          forcer: true
+      - delay: 3
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: "DIFFUSION étape 2 : le son sur chaque Echo, un par un ({{ echos | count }})"
+      - repeat:
+          for_each: "{{ echos }}"
+          sequence:
+            - action: script.conchita_annonce
+              data:
+                sons: ["{{ le_son }}"]
+                texte: "Étape 2, {{ state_attr(repeat.item, 'friendly_name') | default(repeat.item, true) }}."
+                forcer: true
+                cible: "{{ repeat.item }}"
+            - delay: 3
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: "DIFFUSION étape 3 : deux annonces collées, sans attente (comme avant la 1.8.1 : fin puis vidage)"
+      - action: script.conchita_annonce
+        data:
+          sons: ["livi_merci"]
+          texte: "Étape 3."
+          forcer: true
+          sans_attente: true
+      - action: script.conchita_annonce
+        data:
+          sons: ["{{ le_son }}"]
+          forcer: true
+      - delay: 3
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: "DIFFUSION étape 4 : les deux mêmes annonces, avec attente (comportement 1.8.1)"
+      - action: script.conchita_annonce
+        data:
+          sons: ["livi_merci"]
+          texte: "Étape 4."
+          forcer: true
+      - action: script.conchita_annonce
+        data:
+          sons: ["{{ le_son }}"]
+          forcer: true
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: "DIFFUSION fin | note sur quels Echo tu as entendu chaque étape, puis télécharge le journal complet"
+
   conchita_diagnostic:
     alias: "Conchita - diagnostic"
     icon: mdi:stethoscope
@@ -656,7 +784,7 @@ script:
           logger: conchita.trace
           level: warning
           message: >-
-            DIAGNOSTIC v1.8.0 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
+            DIAGNOSTIC v1.8.1 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
             | url_sons='{{ states('input_text.conchita_url_sons') }}' | sons={{ states('input_boolean.conchita_sons') }}
             | silence_nuit={{ states('input_boolean.conchita_silence_nuit') }} {{ states('input_datetime.conchita_silence_debut') }}->{{ states('input_datetime.conchita_silence_fin') }}
             | bilan={{ states('input_boolean.conchita_annoncer_bilan') }} | mouchard={{ states('input_boolean.conchita_mouchard') }}
