@@ -1,5 +1,5 @@
 # =====================================================================
-#  CONCHITA WINS - package Home Assistant  (version 1.7.4)
+#  CONCHITA WINS - package Home Assistant  (version 1.8.0)
 #
 #  Lit les événements de l'intégration Dreame Vacuum (Tasshack) et
 #  fait des annonces sur les Echo via Alexa Media Player.
@@ -50,6 +50,12 @@ input_select:
       - agent_secret
       - gps
       - quiz
+
+  # 1.8.0 : minutes entre deux petites phrases pendant le ménage (1re option = valeur par défaut)
+  conchita_intervalle_phrases:
+    name: "Conchita - minutes entre deux petites phrases"
+    icon: mdi:timer-outline
+    options: ["3", "1", "2", "4", "5", "10", "15"]
 
 input_datetime:
   conchita_silence_debut:
@@ -316,6 +322,114 @@ script:
         description: "Optionnel : un Echo précis"
         example: "media_player.cuisine_echo_cuisine"
     variables:
+      # durée (s, arrondie au-dessus) de chaque son, pour « écouter un thème » (1.8.0, testé)
+      durees_sons:
+        agent_cible: 8
+        agent_couverture: 7
+        agent_extraction: 6
+        agent_infiltration: 6
+        agent_mission: 10
+        agent_parfait: 7
+        agent_preuves: 5
+        avion_altitude: 7
+        avion_atterrissage: 7
+        avion_bagages: 5
+        avion_decollage: 9
+        avion_parfait: 8
+        avion_service: 6
+        avion_turbulences: 7
+        baraki_crasse: 8
+        baraki_depart: 5
+        baraki_fini: 5
+        baraki_han_ouais: 7
+        baraki_jupiler: 8
+        baraki_kette: 2
+        baraki_mfi: 8
+        baraki_nickel: 4
+        baraki_pro: 7
+        baraki_sac: 7
+        baraki_training: 5
+        conchita_aide: 5
+        conchita_wins: 5
+        creole_cest_parti: 7
+        creole_chante: 8
+        creole_chaussette: 8
+        creole_crasseux: 6
+        creole_dos: 8
+        creole_fini: 8
+        creole_foulard: 6
+        creole_impeccable: 6
+        creole_madonne: 5
+        creole_miettes: 8
+        creole_pieds: 6
+        creole_poubelle: 6
+        creole_tapis: 5
+        creole_terrible: 6
+        doc_chasse: 7
+        doc_digestion: 6
+        doc_habitat: 9
+        doc_merveille: 7
+        doc_nid: 5
+        doc_proie: 7
+        doc_rival: 8
+        fatality: 4
+        flawless_victory: 5
+        foot_canape: 8
+        foot_carton: 6
+        foot_coup_envoi: 8
+        foot_fin: 7
+        foot_goal: 9
+        foot_hors_jeu: 8
+        foot_parfait: 7
+        foot_var: 7
+        gps_arrivee: 4
+        gps_bouchon: 4
+        gps_itineraire: 6
+        gps_parfait: 6
+        gps_peage: 5
+        gps_recalcul: 6
+        gps_table: 5
+        livi_ancienne_strat: 2
+        livi_au_naturel: 18
+        livi_blagounette: 18
+        livi_bonsoir: 1
+        livi_casse_gueule: 60
+        livi_chanteur: 18
+        livi_compte: 14
+        livi_franchement: 1
+        livi_merci: 2
+        livi_merci_beaucoup: 6
+        livi_pa_pa_pa: 3
+        livi_partage_passion: 3
+        livi_power_ranking: 34
+        livi_presque_excellent: 25
+        livi_tres_touchant: 12
+        mk_brutality: 4
+        mk_combo: 5
+        mk_excellent: 4
+        mk_final_round: 6
+        mk_finish_it: 4
+        mk_get_over_here: 5
+        mk_outstanding: 4
+        mk_supreme_victory: 5
+        mk_toasty: 2
+        mk_versus: 8
+        nasa_decollage: 9
+        nasa_largage: 6
+        nasa_orbite: 7
+        nasa_parfait: 6
+        nasa_petit_pas: 5
+        nasa_probleme: 6
+        nasa_retour: 7
+        quiz_bienvenue: 10
+        quiz_bonne_reponse: 7
+        quiz_cadeau: 6
+        quiz_dernier_mot: 6
+        quiz_jackpot: 7
+        quiz_joker: 7
+        quiz_question: 6
+        round_fight: 6
+        test: 7
       themes_aleatoires: ["mortal_kombat", "livi", "foot", "avion", "nasa", "documentaire", "agent_secret", "gps", "quiz"]
       # en pause (1.7.0) : banques gardées pour plus tard, hors réglage et hors tirage
       themes_en_pause: ["creole", "baraki"]
@@ -464,7 +578,9 @@ script:
                     texte: "{{ repeat.item | replace('_', ' ') }}"
                     forcer: true
                     cible: "{{ la_cible }}"
-                - delay: "00:00:07"
+                # 1.8.0 : attend la fin du son (durée en s, outils/sons.yaml -> docs/sons) + 4 s
+                - delay:
+                    seconds: "{{ durees_sons.get(repeat.item, 3) | int + 4 }}"
           - stop: "Écoute du thème terminée"
       - if:
           - condition: template
@@ -540,13 +656,13 @@ script:
           logger: conchita.trace
           level: warning
           message: >-
-            DIAGNOSTIC v1.7.4 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
+            DIAGNOSTIC v1.8.0 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
             | url_sons='{{ states('input_text.conchita_url_sons') }}' | sons={{ states('input_boolean.conchita_sons') }}
             | silence_nuit={{ states('input_boolean.conchita_silence_nuit') }} {{ states('input_datetime.conchita_silence_debut') }}->{{ states('input_datetime.conchita_silence_fin') }}
             | bilan={{ states('input_boolean.conchita_annoncer_bilan') }} | mouchard={{ states('input_boolean.conchita_mouchard') }}
             | erreur_cycle={{ states('input_boolean.conchita_erreur_cycle') }} | secours={{ states('input_boolean.conchita_mode_secours') }} | exclus='{{ states('input_text.conchita_echos_exclus') }}'
             | theme={{ states('input_select.conchita_theme') }} | theme_en_cours={{ states('input_text.conchita_theme_en_cours') }}
-            | phrases_pendant={{ states('input_boolean.conchita_phrases_pendant') }} | deja_dites='{{ states('input_text.conchita_sons_joues') }}' | vacuum={{ states('vacuum.conchita') }}
+            | phrases_pendant={{ states('input_boolean.conchita_phrases_pendant') }} toutes les {{ states('input_select.conchita_intervalle_phrases') }} min | deja_dites='{{ states('input_text.conchita_sons_joues') }}' | vacuum={{ states('vacuum.conchita') }}
       - action: system_log.write
         data:
           logger: conchita.trace
@@ -678,16 +794,17 @@ automation:
         data:
           moment: vidage
 
-  # ---------------- Petites phrases pendant le ménage (1.4.0) ----------------
-  # Toutes les 5 min pendant le nettoyage (après 3 min), une chance sur deux,
-  # jamais deux fois la même phrase dans un ménage. Rien en thème classique.
+  # ---------------- Petites phrases pendant le ménage (1.4.0, 1.8.0) ----------------
+  # Une phrase GARANTIE toutes les N minutes (réglage « minutes entre deux petites
+  # phrases », 3 par défaut), dès 1 min de nettoyage. Vérifié chaque minute.
+  # Jamais deux fois la même phrase avant que toutes soient passées. Rien en classique.
   - id: conchita_pendant
     alias: "Conchita - petites phrases pendant le ménage"
     mode: single
     max_exceeded: silent
     triggers:
       - trigger: time_pattern
-        minutes: "/5"
+        minutes: "/1"
     conditions:
       - condition: state
         entity_id: input_boolean.conchita_phrases_pendant
@@ -695,17 +812,20 @@ automation:
       - condition: state
         entity_id: vacuum.conchita
         state: "cleaning"
-        for: "00:03:00"
-    variables:
-      tirage: "{{ range(100) | random }}"
+        for: "00:01:00"
+      - condition: template
+        value_template: >-
+          {%- set n = states('input_select.conchita_intervalle_phrases') | int(3) -%}
+          {%- set d = this.attributes.last_triggered -%}
+          {{ d is none or (now() - d).total_seconds() >= n * 60 - 20 }}
     actions:
       - action: system_log.write
         data:
           logger: conchita.trace
           level: warning
-          message: "PENDANT tirage={{ tirage }} (phrase si < 50) | theme_en_cours={{ states('input_text.conchita_theme_en_cours') }}"
-      - condition: template
-        value_template: "{{ tirage | int < 50 }}"
+          message: >-
+            PENDANT intervalle={{ states('input_select.conchita_intervalle_phrases') }} min
+            | precedente={{ this.attributes.last_triggered }} | theme_en_cours={{ states('input_text.conchita_theme_en_cours') }}
       - action: script.conchita_theme_son
         data:
           moment: pendant

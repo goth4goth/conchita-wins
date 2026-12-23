@@ -215,6 +215,33 @@ with tempfile.TemporaryDirectory() as d:
     verif("le modèle n'est pas pris pour un son", gen.trouver_enregistrement("modele_creole") is None or "modele_creole" not in ids_yaml, True)
 
 
+# ---------------- Fréquence des petites phrases (1.8.0) ----------------
+_pa = next(a for a in PKG["automation"] if a["id"] == "conchita_pendant")
+verif("1.8.0 : vérifié chaque minute", _pa["triggers"][0].get("minutes"), "/1")
+verif("1.8.0 : dès 1 min de nettoyage", next(c["for"] for c in _pa["conditions"] if c.get("entity_id") == "vacuum.conchita"), "00:01:00")
+verif("1.8.0 : plus de tirage à pile ou face (phrase garantie)", "random" in str(_pa), False)
+_iv = PKG["input_select"]["conchita_intervalle_phrases"]["options"]
+verif("1.8.0 : intervalle par défaut = 3 min (1re option)", _iv[0], "3")
+_ct = next(c["value_template"] for c in _pa["conditions"] if c.get("condition") == "template")
+class _This:
+    def __init__(self, d): self.attributes = {"last_triggered": d}
+def _pret(minutes_depuis, intervalle="3"):
+    env = faire_env({"input_select.conchita_intervalle_phrases": intervalle}, jour)
+    d = None if minutes_depuis is None else jour - dt.timedelta(minutes=minutes_depuis)
+    return env.from_string(_ct).render(this=_This(d)).strip()
+verif("1.8.0 : 1re phrase du ménage tout de suite", _pret(None), "True")
+verif("1.8.0 : pas de phrase 2 min après la précédente (réglage 3)", _pret(2), "False")
+verif("1.8.0 : phrase 3 min après la précédente (réglage 3)", _pret(3), "True")
+verif("1.8.0 : réglage 10 min respecté", (_pret(9, "10"), _pret(10, "10")), ("False", "True"))
+verif("1.8.0 : réglage illisible -> 3 min", _pret(3, "unknown"), "True")
+_du = TS["durees_sons"]
+_reel = {f.stem: f.stat().st_size * 8 / 48000 for f in (Path(__file__).parent.parent / "docs/sons").glob("*.mp3")}
+verif("1.8.0 : durée connue pour chaque son de la banque", sorted(tous - set(_du)), [])
+verif("1.8.0 : durées cohérentes avec les MP3 (±1,5 s)", sorted(k for k, v in _du.items() if k in _reel and abs(v - _reel[k]) > 1.5), [])
+verif("1.8.0 : son le plus long plus court que l'intervalle mini (1 min) + marge", max(_du[x] for t in banque.values() for x in t.get("pendant", [])) <= 60, True)
+_ec = PKG["script"]["conchita_theme_son"]
+verif("1.8.0 : écoute attend la fin de chaque son", "durees_sons.get(repeat.item" in str(_ec), True)
+
 # Tous les templates du fichier compilent
 n = 0
 def parcourir(o):

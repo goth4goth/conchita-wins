@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.8.0 (2026-12-23)
+- **Petites phrases plus fréquentes** : une phrase **garantie toutes les 3 minutes** pendant le ménage (avant : vérification toutes les 5 min avec une chance sur deux, soit une phrase toutes les 10 min en moyenne). Démarrage dès 1 min de nettoyage (avant 3 min, remis à zéro à chaque lavage des serpillières).
+- Nouveau réglage **« Conchita - minutes entre deux petites phrases »** (Entrées) : 1, 2, 3 (défaut), 4, 5, 10 ou 15 min, modifiable sans recoller le package.
+- « Écouter un thème » attend la fin de chaque son (+ 4 s) au lieu de 7 s fixes : les longs extraits Livi ne se coupent plus. Durées dans `durees_sons` (testées par rapport aux MP3).
+- Traces : `PENDANT intervalle=… | precedente=…`, et l'intervalle dans le DIAGNOSTIC.
+
 ## 1.7.4 (2026-12-23)
 - Thème **Livi** : extrait `livi_casse_gueule` (« y a rien de compliqué… », 60 s, contient des jurons : ajouté à la demande de l'utilisateur) au tirage **pendant le ménage** (11 phrases). Les extraits existants ne changent pas (testé).
 
