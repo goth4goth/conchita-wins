@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 1.7.1 (2026-12-23)
+- Thème **Livi** : deux nouveaux extraits, `livi_compte` (« … 9, 10, 11, 12, 13, 14 ! ») et `livi_ancienne_strat` (« C'était l'ancienne strat… heuu »), joués tels quels, ajoutés au tirage au hasard **pendant le ménage**. Les 7 extraits existants ne changent pas (testé). Couvert par l'accord de Livi du 21/12/2026.
+
 ## 1.7.0 (2026-12-21)
 - **7 nouveaux thèmes**, voix gratuites générées (edge-tts), chacun avec départ, petites phrases pendant le ménage, fin, fin parfaite et vidage : **foot** (commentateur), **avion** (commandant de bord), **nasa** (mission spatiale), **documentaire** (animalier), **agent_secret**, **gps** (GPS perdu), **quiz** (présentateur télé). Dans le réglage « thème du ménage », le tirage aléatoire et « écouter un thème » (test d'écoute par thème).
 - Nouvel effet de voix `radio` (talkie, cabine, radio de mission) pour avion, nasa et agent_secret.

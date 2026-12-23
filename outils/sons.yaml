@@ -374,6 +374,24 @@ sons:
     theme: livi
     quand: "Pendant le ménage (thème Livi)"
 
+  - id: livi_compte
+    texte: "Neuf, dix, onze, douze, treize, quatorze !"
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: livi
+    quand: "Pendant le ménage (thème Livi)"
+
+  - id: livi_ancienne_strat
+    texte: "C'était l'ancienne strat... heuu !"
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: livi
+    quand: "Pendant le ménage (thème Livi)"
+
   - id: livi_pa_pa_pa
     texte: "Pa pa paaa, pa papa !"
     voix: "fr-FR-DeniseNeural"
