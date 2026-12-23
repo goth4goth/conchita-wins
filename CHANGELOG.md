@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 1.7.3 (2026-12-23)
+- Thème **Livi** : 4 nouveaux extraits joués tels quels au tirage **pendant le ménage** : `livi_au_naturel`, `livi_presque_excellent`, `livi_power_ranking`, `livi_chanteur` (10 phrases possibles au total). Les extraits existants ne changent pas (testé).
+- Petites phrases : la mémoire anti-répétition passe des 8 aux **12 dernières** phrases, en restant sous la limite de 255 caractères du champ : toutes les phrases d'un thème passent avant qu'une revienne.
+
 ## 1.7.2 (2026-12-23)
 - Thème **Livi** : troisième nouvel extrait `livi_blagounette` (la p'tite blagounette de la veste), joué tel quel, ajouté au tirage au hasard **pendant le ménage**. Les autres extraits ne changent pas (testé).
 

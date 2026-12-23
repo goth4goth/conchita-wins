@@ -401,6 +401,42 @@ sons:
     theme: livi
     quand: "Pendant le ménage (thème Livi)"
 
+  - id: livi_au_naturel
+    texte: "Bon, voyons au naturel, les amis. Regardez, j'aime bien ce t-shirt."
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: livi
+    quand: "Pendant le ménage (thème Livi)"
+
+  - id: livi_presque_excellent
+    texte: "C'est même excellent... presque excellent, presque parfait, presque comme moi !"
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: livi
+    quand: "Pendant le ménage (thème Livi)"
+
+  - id: livi_power_ranking
+    texte: "Si tu n'es pas de mon avis, tu ne seras pas non plus dans les power rankings !"
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: livi
+    quand: "Pendant le ménage (thème Livi)"
+
+  - id: livi_chanteur
+    texte: "J'ai eu la chance de voir Pan chanter... vraiment incroyable !"
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: livi
+    quand: "Pendant le ménage (thème Livi)"
+
   - id: livi_pa_pa_pa
     texte: "Pa pa paaa, pa papa !"
     voix: "fr-FR-DeniseNeural"

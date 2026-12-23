@@ -1,5 +1,5 @@
 # =====================================================================
-#  CONCHITA WINS - package Home Assistant  (version 1.7.2)
+#  CONCHITA WINS - package Home Assistant  (version 1.7.3)
 #
 #  Lit les événements de l'intégration Dreame Vacuum (Tasshack) et
 #  fait des annonces sur les Echo via Alexa Media Player.
@@ -155,6 +155,10 @@ script:
         livi_compte: "Neuf, dix, onze, douze, treize, quatorze !"
         livi_ancienne_strat: "C'était l'ancienne strat... heuu !"
         livi_blagounette: "Gad Elmaleh m'a prêté sa veste... et finalement, elle m'allait bien !"
+        livi_au_naturel: "Bon, voyons au naturel, les amis. Regardez, j'aime bien ce t-shirt."
+        livi_presque_excellent: "C'est même excellent... presque excellent, presque parfait, presque comme moi !"
+        livi_power_ranking: "Si tu n'es pas de mon avis, tu ne seras pas non plus dans les power rankings !"
+        livi_chanteur: "J'ai eu la chance de voir Pan chanter... vraiment incroyable !"
         livi_pa_pa_pa: "Pa pa paaa, pa papa !"
         livi_partage_passion: "Partage de la passion !"
         livi_merci: "Merciiii !"
@@ -341,7 +345,7 @@ script:
           vidage: ["baraki_sac"]
         livi:
           depart: ["livi_bonsoir"]
-          pendant: ["livi_franchement", "livi_pa_pa_pa", "livi_partage_passion", "livi_compte", "livi_ancienne_strat", "livi_blagounette"]
+          pendant: ["livi_franchement", "livi_pa_pa_pa", "livi_partage_passion", "livi_compte", "livi_ancienne_strat", "livi_blagounette", "livi_au_naturel", "livi_presque_excellent", "livi_power_ranking", "livi_chanteur"]
           fin: ["livi_merci"]
           fin_parfaite: ["livi_merci_beaucoup"]
           vidage: ["livi_tres_touchant"]
@@ -469,7 +473,12 @@ script:
             target:
               entity_id: input_text.conchita_sons_joues
             data:
-              value: "{{ ((deja + [son])[-8:]) | join(',') }}"
+              # 1.7.3 : mémorise jusqu'aux 12 dernières phrases (champ limité à 255 caractères)
+              value: >-
+                {%- set l = (deja + [son])[-12:] -%}
+                {%- for i in range(l | count) if (l[i:] | join(',')) | length <= 255 -%}
+                  {%- if loop.first -%}{{ l[i:] | join(',') }}{%- endif -%}
+                {%- endfor -%}
       - action: script.conchita_annonce
         data:
           sons: "{{ sons }}"
@@ -530,7 +539,7 @@ script:
           logger: conchita.trace
           level: warning
           message: >-
-            DIAGNOSTIC v1.7.2 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
+            DIAGNOSTIC v1.7.3 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
             | url_sons='{{ states('input_text.conchita_url_sons') }}' | sons={{ states('input_boolean.conchita_sons') }}
             | silence_nuit={{ states('input_boolean.conchita_silence_nuit') }} {{ states('input_datetime.conchita_silence_debut') }}->{{ states('input_datetime.conchita_silence_fin') }}
             | bilan={{ states('input_boolean.conchita_annoncer_bilan') }} | mouchard={{ states('input_boolean.conchita_mouchard') }}

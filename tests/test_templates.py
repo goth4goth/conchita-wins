@@ -104,6 +104,16 @@ verif("1.6.0 : thème livi complet (5 moments)", sorted(banque["livi"].keys()), 
 _LIVI_MD5 = {"livi_bonsoir": "1ea7f2804d2a"}
 import hashlib as _h
 verif("1.7.1 : extrait Livi historique non modifié", {k: _h.md5((Path(__file__).parent.parent / "docs/sons" / f"{k}.mp3").read_bytes()).hexdigest()[:12] for k in _LIVI_MD5}, _LIVI_MD5)
+_steps = [st for st in PKG["script"]["conchita_theme_son"]["sequence"] if isinstance(st, dict) and "then" in st for st in st["then"]]
+_mem = next(st["data"]["value"] for st in _steps if st.get("target", {}).get("entity_id") == "input_text.conchita_sons_joues" and "value" in st.get("data", {}) and "deja" in st["data"]["value"])
+_jm = lambda d, s_: jinja2.Environment().from_string(_mem).render(deja=d, son=s_)
+_tous_ids = sorted(ids_yaml, key=len, reverse=True)
+verif("1.7.3 : mémoire des phrases = 12 dernières", _jm([f"s{i}" for i in range(20)], "x").split(","), [f"s{i}" for i in range(9, 20)] + ["x"])
+verif("1.7.3 : mémoire jamais au-delà de 255 caractères", len(_jm(_tous_ids[:20], _tous_ids[0])) <= 255, True)
+verif("1.7.3 : mémoire >= nombre de phrases pendant de chaque thème", [t for t, b in banque.items() if len(b.get("pendant", [])) > 12], [])
+_pl = banque["livi"]["pendant"]
+_mx = max(len(",".join(sorted(_pl, key=len, reverse=True)[:k])) for k in range(1, len(_pl) + 1))
+verif("1.7.3 : toutes les phrases Livi tiennent dans la mémoire (pas de répétition avant la fin du tour)", _mx <= 255, True)
 verif("1.6.0 : extraits Livi publiés", [i for x in banque["livi"].values() for i in x if not (Path(__file__).parent.parent / "docs/sons" / f"{i}.mp3").exists()], [])
 verif("1.6.0 : livi dans le réglage du thème", "livi" in PKG["input_select"]["conchita_theme"]["options"], True)
 verif("banque : tous les sons ont une phrase de secours", sorted(tous - set(secours)), [])
@@ -123,7 +133,7 @@ verif("1.7.0 : 7 nouveaux thèmes dans réglage, tirage et écoute", [t for t in
 verif("1.7.0 : chaque nouveau thème a les 5 moments remplis", [t for t in NOUVEAUX if any(not banque[t].get(m) for m in ("depart", "pendant", "fin", "fin_parfaite", "vidage"))], [])
 verif("1.7.0 : au moins 3 phrases pendant le ménage par thème", [t for t in NOUVEAUX if len(banque[t]["pendant"]) < 3], [])
 verif("1.7.0 : thème des sons cohérent avec sons.yaml", [i for t in NOUVEAUX for l in banque[t].values() for i in l if next(x for x in SONS_YAML["sons"] if x["id"] == i).get("theme") != t], [])
-verif("1.7.1 : livi inchangé + 3 nouveaux extraits au tirage pendant", banque["livi"], {"depart": ["livi_bonsoir"], "pendant": ["livi_franchement", "livi_pa_pa_pa", "livi_partage_passion", "livi_compte", "livi_ancienne_strat", "livi_blagounette"], "fin": ["livi_merci"], "fin_parfaite": ["livi_merci_beaucoup"], "vidage": ["livi_tres_touchant"]})
+verif("1.7.1 : livi inchangé + nouveaux extraits au tirage pendant", banque["livi"], {"depart": ["livi_bonsoir"], "pendant": ["livi_franchement", "livi_pa_pa_pa", "livi_partage_passion", "livi_compte", "livi_ancienne_strat", "livi_blagounette", "livi_au_naturel", "livi_presque_excellent", "livi_power_ranking", "livi_chanteur"], "fin": ["livi_merci"], "fin_parfaite": ["livi_merci_beaucoup"], "vidage": ["livi_tres_touchant"]})
 verif("1.7.0 : mortal kombat inchangé", banque["mortal_kombat"]["pendant"], ["mk_toasty", "mk_excellent", "mk_combo", "mk_get_over_here", "mk_brutality", "mk_outstanding", "mk_finish_it"])
 
 def th(etats_sup, ctx):
