@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 1.9.0 (2026-12-23)
+- **Un son au hasard à chaque événement**, pour tous les thèmes sauf `classique` : au départ, à la fin, au vidage du bac et au nouveau moment **lavage des serpillières**, le son est tiré dans **tout le thème** (avant : un son attitré par moment). La mémoire anti-répétition est commune avec les petites phrases. Une seule victoire par fin (plus de son « fin parfaite » ajouté hors classique).
+- **Nouveau : lavage des serpillières** (automation « Conchita - lavage des serpillières ») : début d'un lavage à la base (`sensor.conchita_self_wash_base_status` idle/returning → washing, vu dans le journal du 23/12, 2 fois par pièce). Rien en classique.
+- **Entre deux pièces** (fin, vidage du bac, puis départ automatique moins de 3 min après) : c'est une **suite**, le thème n'est plus retiré (en `aleatoire`, il changeait en plein ménage) et la mémoire est gardée. Le départ et le lavage se taisent si un son d'événement est parti il y a moins de 60 s (lavage du tout début, lavage final, départ collé au vidage), y compris en classique, où ce départ coupait le « Fatality! ».
+- L'annonce d'erreur (« Conchita a besoin d'aide ! ») ne change pas.
+- Nouvelles entrées automatiques : `input_datetime.conchita_derniere_fin`, `input_datetime.conchita_dernier_evenement`.
+- Traces : `LAVAGE début`, `DEPART suite/nouveau ménage | derniere_fin_il_y_a`, `THEME … | au_hasard | suite | dernier_evenement_il_y_a | IGNORE`, et ces heures dans le DIAGNOSTIC.
+
 ## 1.8.1 (2026-12-23)
 - Correctif probable « certains sons ne sortent que sur l'Echo piscine » (ex. Livi « ça me fait plaisir », joué au vidage juste après l'annonce de fin) : les fichiers sont au même format que les autres (vérifié), mais deux annonces envoyées coup sur coup pouvaient se couper sur certains Echo. **Chaque annonce attend maintenant la fin de ses sons** (durée connue de chaque MP3, `durees_sons`) avant que la suivante parte (script en file d'attente).
 - Nouveau script **« Conchita - test de diffusion sur les Echo »** : 4 étapes annoncées à voix haute (tous les Echo, chaque Echo un par un, deux annonces collées comme avant, deux annonces avec attente). Le journal note l'état de chaque Echo à chaque envoi.

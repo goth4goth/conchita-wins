@@ -1,5 +1,5 @@
 # =====================================================================
-#  CONCHITA WINS - package Home Assistant  (version 1.8.1)
+#  CONCHITA WINS - package Home Assistant  (version 1.9.0)
 #
 #  Lit les événements de l'intégration Dreame Vacuum (Tasshack) et
 #  fait des annonces sur les Echo via Alexa Media Player.
@@ -65,6 +65,16 @@ input_datetime:
   conchita_silence_fin:
     name: "Conchita - fin du silence"
     has_date: false
+    has_time: true
+  # 1.9.0 (auto) : heure de la dernière fin de ménage (départ juste après = suite, pas un nouveau ménage)
+  conchita_derniere_fin:
+    name: "Conchita - dernière fin de ménage (auto)"
+    has_date: true
+    has_time: true
+  # 1.9.0 (auto) : heure du dernier son d'événement (évite deux sons collés)
+  conchita_dernier_evenement:
+    name: "Conchita - dernier son d'événement (auto)"
+    has_date: true
     has_time: true
 
 input_text:
@@ -443,7 +453,7 @@ script:
     max: 10
     fields:
       moment:
-        description: "depart, pendant, fin, vidage ou tout"
+        description: "depart, lavage, pendant, fin, vidage ou tout"
         example: "pendant"
       parfait:
         description: "Fin sans aucun problème pendant le cycle (ajoute le son de victoire parfaite)"
@@ -457,7 +467,15 @@ script:
       cible:
         description: "Optionnel : un Echo précis"
         example: "media_player.cuisine_echo_cuisine"
+      suite:
+        description: "1.9.0 : départ qui suit de près une fin (pièce suivante) : même thème, mémoire gardée"
+        example: false
+      si_calme:
+        description: "1.9.0 : ne rien dire si un son d'événement est parti il y a moins de 60 s"
+        example: false
     variables:
+      # 1.9.0 : à ces moments, un son tiré au hasard dans TOUT le thème (sauf classique, inchangé)
+      evenements: ["depart", "lavage", "fin", "vidage"]
       themes_aleatoires: ["mortal_kombat", "livi", "foot", "avion", "nasa", "documentaire", "agent_secret", "gps", "quiz"]
       # en pause (1.7.0) : banques gardées pour plus tard, hors réglage et hors tirage
       themes_en_pause: ["creole", "baraki"]
@@ -537,10 +555,16 @@ script:
       le_moment: "{{ moment | default('') | string | lower | trim }}"
       choix_theme: "{{ states('input_select.conchita_theme') }}"
       en_cours: "{{ states('input_text.conchita_theme_en_cours') }}"
+      est_suite: "{{ suite | default(false) | bool(false) }}"
+      nouveau_menage: "{{ le_moment == 'depart' and not est_suite }}"
+      ecart_evenement: >-
+        {%- set t = state_attr('input_datetime.conchita_dernier_evenement', 'timestamp') -%}
+        {{- (now().timestamp() - (t | float(0))) | round(0) | int if t is not none else 99999 -}}
+      trop_tot: "{{ (si_calme | default(false) | bool(false)) and ecart_evenement < 60 }}"
       theme: >-
         {%- set force = theme_force | default('') | string | lower | trim -%}
         {%- if force in banque -%}{{ force }}
-        {%- elif le_moment == 'depart' -%}
+        {%- elif nouveau_menage -%}
           {%- if choix_theme == 'aleatoire' -%}{{ themes_aleatoires | random }}
           {%- elif choix_theme in banque and choix_theme not in themes_en_pause -%}{{ choix_theme }}
           {%- else -%}classique{%- endif -%}
@@ -548,20 +572,27 @@ script:
         {%- else -%}classique{%- endif -%}
       deja: >-
         {%- set j = states('input_text.conchita_sons_joues') -%}
-        {{- [] if le_moment == 'depart' or j in ['unknown', 'unavailable', ''] else j.split(',') | map('trim') | reject('eq', '') | list -}}
-      liste: "{{ banque[theme].get(le_moment, []) if le_moment in ['depart', 'pendant', 'fin', 'vidage'] else [] }}"
+        {{- [] if nouveau_menage or j in ['unknown', 'unavailable', ''] else j.split(',') | map('trim') | reject('eq', '') | list -}}
+      tout_le_theme: >-
+        {%- set ns = namespace(l=[]) -%}
+        {%- for m in ['depart', 'pendant', 'fin', 'fin_parfaite', 'vidage'] -%}
+          {%- for x in banque[theme].get(m, []) if x not in ns.l -%}{%- set ns.l = ns.l + [x] -%}{%- endfor -%}
+        {%- endfor -%}
+        {{- ns.l -}}
+      au_hasard: "{{ le_moment in evenements and theme != 'classique' }}"
+      liste: >-
+        {%- if trop_tot -%}{{- [] -}}
+        {%- elif au_hasard -%}{{- tout_le_theme -}}
+        {%- elif le_moment in ['depart', 'pendant', 'fin', 'vidage'] -%}{{- banque[theme].get(le_moment, []) -}}
+        {%- else -%}{{- [] -}}{%- endif -%}
       candidats: >-
         {%- set c = liste | reject('in', deja) | list -%}
         {{- c if c | count > 0 else liste -}}
       son: "{{ candidats | random if candidats | count > 0 else '' }}"
       sons: >-
-        {%- if le_moment == 'tout' -%}
-          {%- set ns = namespace(l=[]) -%}
-          {%- for m in ['depart', 'pendant', 'fin', 'fin_parfaite', 'vidage'] -%}
-            {%- for x in banque[theme].get(m, []) if x not in ns.l -%}{%- set ns.l = ns.l + [x] -%}{%- endfor -%}
-          {%- endfor -%}
-          {{- ns.l -}}
+        {%- if le_moment == 'tout' -%}{{- tout_le_theme -}}
         {%- elif son == '' -%}{{- [] -}}
+        {%- elif au_hasard -%}{{- [son] -}}
         {%- elif le_moment == 'fin' and (parfait | default(false)) and banque[theme].get('fin_parfaite', []) | count > 0 -%}
           {{- [son, banque[theme]['fin_parfaite'] | random] -}}
         {%- else -%}{{- [son] -}}{%- endif -%}
@@ -573,10 +604,11 @@ script:
           level: warning
           message: >-
             THEME moment={{ le_moment }} | theme={{ theme }} (réglage={{ choix_theme }}, en_cours={{ en_cours }}, force='{{ theme_force | default('') }}')
-            | candidats={{ candidats }} | deja={{ deja }} | sons={{ sons }} | parfait={{ parfait | default(false) }} | cible='{{ la_cible }}'{{ ' | REGLAGE EN PAUSE -> classique' if le_moment == 'depart' and choix_theme in themes_en_pause else '' }}
+            | candidats={{ candidats }} | deja={{ deja }} | sons={{ sons }} | parfait={{ parfait | default(false) }} | cible='{{ la_cible }}'
+            | au_hasard={{ au_hasard }} | suite={{ est_suite }} | dernier_evenement_il_y_a={{ ecart_evenement }} s{{ ' | IGNORE : son d evenement trop proche (< 60 s)' if trop_tot else '' }}{{ ' | REGLAGE EN PAUSE -> classique' if le_moment == 'depart' and choix_theme in themes_en_pause else '' }}
       - if:
           - condition: template
-            value_template: "{{ le_moment == 'depart' }}"
+            value_template: "{{ nouveau_menage }}"
         then:
           - action: input_text.set_value
             target:
@@ -593,6 +625,16 @@ script:
             value_template: "{{ sons | count == 0 }}"
         then:
           - stop: "Aucun son pour ce thème et ce moment"
+      # 1.9.0 : retient l'heure du son d'événement (un départ ou un lavage juste après se tait)
+      - if:
+          - condition: template
+            value_template: "{{ le_moment in evenements }}"
+        then:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.conchita_dernier_evenement
+            data:
+              timestamp: "{{ now().timestamp() }}"
       - if:
           - condition: template
             value_template: "{{ le_moment == 'tout' }}"
@@ -612,7 +654,8 @@ script:
           - stop: "Écoute du thème terminée"
       - if:
           - condition: template
-            value_template: "{{ le_moment == 'pendant' }}"
+            # 1.9.0 : les sons d'événement tirés au hasard comptent aussi (pas de répétition)
+            value_template: "{{ le_moment == 'pendant' or au_hasard }}"
         then:
           - action: input_text.set_value
             target:
@@ -784,13 +827,14 @@ script:
           logger: conchita.trace
           level: warning
           message: >-
-            DIAGNOSTIC v1.8.1 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
+            DIAGNOSTIC v1.9.0 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
             | url_sons='{{ states('input_text.conchita_url_sons') }}' | sons={{ states('input_boolean.conchita_sons') }}
             | silence_nuit={{ states('input_boolean.conchita_silence_nuit') }} {{ states('input_datetime.conchita_silence_debut') }}->{{ states('input_datetime.conchita_silence_fin') }}
             | bilan={{ states('input_boolean.conchita_annoncer_bilan') }} | mouchard={{ states('input_boolean.conchita_mouchard') }}
             | erreur_cycle={{ states('input_boolean.conchita_erreur_cycle') }} | secours={{ states('input_boolean.conchita_mode_secours') }} | exclus='{{ states('input_text.conchita_echos_exclus') }}'
             | theme={{ states('input_select.conchita_theme') }} | theme_en_cours={{ states('input_text.conchita_theme_en_cours') }}
             | phrases_pendant={{ states('input_boolean.conchita_phrases_pendant') }} toutes les {{ states('input_select.conchita_intervalle_phrases') }} min | deja_dites='{{ states('input_text.conchita_sons_joues') }}' | vacuum={{ states('vacuum.conchita') }}
+            | derniere_fin={{ states('input_datetime.conchita_derniere_fin') }} | dernier_evenement={{ states('input_datetime.conchita_dernier_evenement') }} | base_lavage={{ states('sensor.conchita_self_wash_base_status') }}
       - action: system_log.write
         data:
           logger: conchita.trace
@@ -845,6 +889,13 @@ automation:
         event_type: dreame_vacuum_task_status
         event_data:
           completed: false
+    # 1.9.0 : départ moins de 3 min après une fin = pièce suivante (après le vidage du bac) :
+    # même thème, mémoire gardée, et rien si un son d'événement vient de partir (pas deux sons collés)
+    variables:
+      fin_il_y_a: >-
+        {%- set t = state_attr('input_datetime.conchita_derniere_fin', 'timestamp') -%}
+        {{- (now().timestamp() - (t | float(0))) | round(0) | int if t is not none else 99999 -}}
+      suite: "{{ fin_il_y_a < 180 }}"
     actions:
       - action: input_boolean.turn_off
         target:
@@ -853,6 +904,13 @@ automation:
       - action: script.conchita_theme_son
         data:
           moment: depart
+          suite: "{{ suite }}"
+          si_calme: "{{ suite }}"
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: "DEPART {{ 'suite (pièce suivante)' if suite else 'nouveau ménage' }} | derniere_fin_il_y_a={{ fin_il_y_a }} s"
 
   # ---------------- Fin d'un nettoyage complet ----------------
   - id: conchita_fin
@@ -867,6 +925,12 @@ automation:
       surface: "{{ trigger.event.data.cleaned_area | default(none) }}"
       duree: "{{ trigger.event.data.cleaning_time | default(none) }}"
     actions:
+      # 1.9.0 : retient l'heure de la fin (un départ juste après = pièce suivante)
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.conchita_derniere_fin
+        data:
+          timestamp: "{{ now().timestamp() }}"
       # classique : "Conchita wins!" + "Flawless victory!" si aucun problème, comme avant
       - action: script.conchita_theme_son
         data:
@@ -921,6 +985,30 @@ automation:
       - action: script.conchita_theme_son
         data:
           moment: vidage
+
+  # ---------------- Lavage des serpillières à la base (1.9.0) ----------------
+  # Début d'un lavage (la base passe à « washing » depuis idle/returning, pas pendant
+  # l'ajout d'eau). Rien en classique. Rien si un son d'événement est parti il y a
+  # moins de 60 s (lavage du tout début juste après le départ, lavage final après la fin).
+  - id: conchita_lavage
+    alias: "Conchita - lavage des serpillières"
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: sensor.conchita_self_wash_base_status
+        from: ["idle", "returning"]
+        to: "washing"
+    actions:
+      - action: system_log.write
+        data:
+          logger: conchita.trace
+          level: warning
+          message: "LAVAGE début | base={{ trigger.from_state.state }} -> {{ trigger.to_state.state }} | vacuum={{ states('vacuum.conchita') }} | etat={{ states('sensor.conchita_state') }}"
+      - action: script.conchita_theme_son
+        data:
+          moment: lavage
+          si_calme: true
 
   # ---------------- Petites phrases pendant le ménage (1.4.0, 1.8.0) ----------------
   # Une phrase GARANTIE toutes les N minutes (réglage « minutes entre deux petites

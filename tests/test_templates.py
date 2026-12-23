@@ -26,6 +26,7 @@ def faire_env(etats, maintenant, attrs=None):
     env.filters["regex_replace"] = lambda s, f, r="": re.sub(f, r, s)
     env.tests["is_state"] = lambda e, v: etats.get(e) == v
     env.tests["list"] = lambda x: isinstance(x, list)  # test fourni par HA
+    env.filters["bool"] = lambda x, d=None: x if isinstance(x, bool) else (str(x).strip().lower() in ("true", "on", "yes", "1") if str(x).strip().lower() in ("true", "on", "yes", "1", "false", "off", "no", "0") else d)
     return env
 
 def calc_vars(env, ctx, script="conchita_annonce"):
@@ -80,8 +81,9 @@ verif("mode normal : pas de secours", calc_vars(faire_env(base_etats, jour), {"s
 
 # Automation de fin : liste des sons selon erreur pendant le cycle (thème classique = comme avant 1.4.0)
 fin = next(a for a in PKG["automation"] if a["id"] == "conchita_fin")
-tpl_parfait = fin["actions"][0]["data"]["parfait"]; tpl_txt = fin["actions"][0]["data"]["texte"]
-verif("fin appelle le script de thème", (fin["actions"][0]["action"], fin["actions"][0]["data"]["moment"]), ("script.conchita_theme_son", "fin"))
+_fa = next(a for a in fin["actions"] if a.get("action") == "script.conchita_theme_son")
+tpl_parfait = _fa["data"]["parfait"]; tpl_txt = _fa["data"]["texte"]
+verif("fin appelle le script de thème", (_fa["action"], _fa["data"]["moment"]), ("script.conchita_theme_son", "fin"))
 for err, att in (("off", ["conchita_wins", "flawless_victory"]), ("on", ["conchita_wins"])):
     et = dict(base_etats, **{"input_boolean.conchita_erreur_cycle": err, "input_boolean.conchita_annoncer_bilan": "on",
                              "input_select.conchita_theme": "classique", "input_text.conchita_theme_en_cours": "classique"})
@@ -148,7 +150,8 @@ _r.seed(1); vus = {th({"input_select.conchita_theme": "aleatoire"}, {"moment": "
 _r.seed(2); vus |= {th({"input_select.conchita_theme": "aleatoire"}, {"moment": "depart"})["theme"] for _ in range(200)}
 verif("aléatoire : tire parmi tous les thèmes actifs", sorted(vus), sorted(TS["themes_aleatoires"]))
 v = th({"input_select.conchita_theme": "foot"}, {"moment": "depart"})
-verif("départ foot", (v["theme"], v["sons"][0] in banque["foot"]["depart"], v["deja"]), ("foot", True, []))
+_tt = lambda t: {x for l in banque[t].values() for x in l}
+verif("départ foot (1.9.0 : un son au hasard dans tout le thème)", (v["theme"], len(v["sons"]), v["sons"][0] in _tt("foot"), v["deja"]), ("foot", 1, True, []))
 verif("1.7.0 : réglage resté sur un thème en pause -> classique", th({"input_select.conchita_theme": "creole"}, {"moment": "depart"})["theme"], "classique")
 verif("le départ ignore le thème en cours précédent", th({"input_select.conchita_theme": "gps", "input_text.conchita_theme_en_cours": "creole"}, {"moment": "depart"})["theme"], "gps")
 verif("écoute forcée d'un thème en pause encore possible", th({}, {"moment": "tout", "theme_force": "creole"})["theme"], "creole")
@@ -158,8 +161,8 @@ verif("pendant : pas de répétition", v["sons"], [pend[-1]])
 v = th({"input_text.conchita_theme_en_cours": "creole", "input_text.conchita_sons_joues": ",".join(pend)}, {"moment": "pendant"})
 verif("pendant : tout dit -> on recommence", v["sons"][0] in pend, True)
 v = th({"input_text.conchita_theme_en_cours": "mortal_kombat"}, {"moment": "fin", "parfait": True})
-verif("fin parfaite MK", (v["sons"][0], v["sons"][1] in banque["mortal_kombat"]["fin_parfaite"]), ("conchita_wins", True))
-verif("fin non parfaite baraki", th({"input_text.conchita_theme_en_cours": "baraki"}, {"moment": "fin", "parfait": False})["sons"], ["baraki_fini"])
+verif("1.9.0 : fin MK = un son au hasard dans tout le thème", (len(v["sons"]), v["sons"][0] in _tt("mortal_kombat")), (1, True))
+verif("1.9.0 : fin baraki = un son du thème", th({"input_text.conchita_theme_en_cours": "baraki"}, {"moment": "fin", "parfait": False})["sons"][0] in _tt("baraki"), True)
 v = th({"input_text.conchita_theme_en_cours": "classique"}, {"moment": "tout", "theme_force": "baraki", "cible": "media_player.x"})
 verif("écoute baraki : tous les sons, sans doublon", (sorted(v["sons"]), len(v["sons"]) == len(set(v["sons"]))), (sorted({x for l in banque["baraki"].values() for x in l}), True))
 verif("écoute : cible transmise", v["la_cible"], "media_player.x")
@@ -168,7 +171,7 @@ verif("annonce : cible forcée ignore les exclusions", calc_vars(faire_env(base_
 verif("annonce : cible vide -> Echo normaux", calc_vars(faire_env(base_etats, jour), {"sons": ["x"], "cible": ""})["cibles"], ["media_player.echo_show_salon", "media_player.echo_dot_cuisine"])
 verif("annonce : max 5 sons par annonce respecté (fin = 2)", len(th({"input_text.conchita_theme_en_cours": "creole"}, {"moment": "fin", "parfait": True})["sons"]) <= 5, True)
 dep = next(a for a in PKG["automation"] if a["id"] == "conchita_depart")
-verif("départ : erreur remise à zéro puis thème", [a["action"] for a in dep["actions"]], ["input_boolean.turn_off", "script.conchita_theme_son"])
+verif("départ : erreur remise à zéro puis thème (+ trace 1.9.0)", [a["action"] for a in dep["actions"]], ["input_boolean.turn_off", "script.conchita_theme_son", "system_log.write"])
 fat = next(a for a in PKG["automation"] if a["id"] == "conchita_fatality")
 verif("vidage : déclencheur inchangé", (fat["triggers"][0]["entity_id"], fat["triggers"][0]["from"], fat["triggers"][0]["to"]), ("sensor.conchita_auto_empty_status", "active", "idle"))
 err = next(a for a in PKG["automation"] if a["id"] == "conchita_erreur")
@@ -214,6 +217,53 @@ with tempfile.TemporaryDirectory() as d:
     (Path(d) / "modele_creole.m4a").write_bytes(b"x")
     verif("le modèle n'est pas pris pour un son", gen.trouver_enregistrement("modele_creole") is None or "modele_creole" not in ids_yaml, True)
 
+
+# ---------------- Un son au hasard à chaque événement (1.9.0) ----------------
+_ts = lambda sec: (jour - dt.timedelta(seconds=sec)).timestamp()
+def th2(etats_sup, ctx, at=None):
+    return calc_vars(faire_env(dict(base_etats, **etats_sup), jour, at or {}), ctx, "conchita_theme_son")
+_mal = []
+for t in TS["themes_aleatoires"]:
+    _r.seed(3); vus = set()
+    for m in ("depart", "lavage", "fin", "vidage"):
+        for _ in range(150):
+            vus |= set(th2({"input_select.conchita_theme": t, "input_text.conchita_theme_en_cours": t}, {"moment": m, "parfait": True})["sons"])
+    if vus != _tt(t): _mal.append(t)
+verif("1.9.0 : chaque thème actif (hors classique) tire dans tout le thème aux 4 événements", _mal, [])
+for m, att in (("depart", ["round_fight"]), ("fin", ["conchita_wins", "flawless_victory"]), ("vidage", ["fatality"]), ("lavage", [])):
+    verif(f"1.9.0 : classique inchangé ({m})", th2({"input_select.conchita_theme": "classique", "input_text.conchita_theme_en_cours": "classique", "input_boolean.conchita_erreur_cycle": "off"}, {"moment": m, "parfait": True})["sons"], att)
+_dj = ["livi_bonsoir", "livi_merci", "livi_merci_beaucoup", "livi_tres_touchant"] + banque["livi"]["pendant"][:-1]
+v = th2({"input_text.conchita_theme_en_cours": "livi", "input_text.conchita_sons_joues": ",".join(_dj)}, {"moment": "vidage"})
+verif("1.9.0 : événement : pas de répétition (mémoire commune avec les phrases)", v["sons"], [banque["livi"]["pendant"][-1]])
+verif("1.9.0 : livi : les 15 extraits possibles aux événements", len(_tt("livi")), 15)
+v = th2({"input_select.conchita_theme": "aleatoire", "input_text.conchita_theme_en_cours": "gps", "input_text.conchita_sons_joues": "gps_table"}, {"moment": "depart", "suite": True})
+verif("1.9.0 : départ « suite » (pièce suivante) : même thème, mémoire gardée", (v["theme"], v["deja"], v["nouveau_menage"]), ("gps", ["gps_table"], False))
+v = th2({"input_select.conchita_theme": "gps", "input_text.conchita_theme_en_cours": "foot", "input_text.conchita_sons_joues": "foot_var"}, {"moment": "depart"})
+verif("1.9.0 : vrai départ : nouveau tirage, mémoire vidée", (v["theme"], v["deja"]), ("gps", []))
+_at = lambda sec: {"input_datetime.conchita_dernier_evenement": {"timestamp": _ts(sec)}}
+_lv = {"input_text.conchita_theme_en_cours": "livi"}
+verif("1.9.0 : lavage 14 s après un départ -> rien (pas de sons collés)", th2(_lv, {"moment": "lavage", "si_calme": True}, _at(14))["sons"], [])
+verif("1.9.0 : lavage en plein ménage -> un son", len(th2(_lv, {"moment": "lavage", "si_calme": True}, _at(600))["sons"]), 1)
+verif("1.9.0 : lavage sans aucun événement connu -> un son", len(th2(_lv, {"moment": "lavage", "si_calme": True})["sons"]), 1)
+verif("1.9.0 : sans si_calme, jamais ignoré (fin, vidage)", len(th2(_lv, {"moment": "vidage"}, _at(5))["sons"]), 1)
+verif("1.9.0 : classique : départ collé au Fatality ignoré", th2({"input_text.conchita_theme_en_cours": "classique"}, {"moment": "depart", "suite": "True", "si_calme": "True"}, _at(1))["sons"], [])
+_dp = next(a for a in PKG["automation"] if a["id"] == "conchita_depart")
+_dv = _dp["variables"]
+def _suite(sec):
+    env = faire_env(base_etats, jour, {} if sec is None else {"input_datetime.conchita_derniere_fin": {"timestamp": _ts(sec)}})
+    f = ha_parse(env.from_string(_dv["fin_il_y_a"]).render()); return ha_parse(env.from_string(_dv["suite"]).render(fin_il_y_a=f))
+verif("1.9.0 : départ 18 s après une fin = suite", _suite(18), True)
+verif("1.9.0 : départ 17 min après une fin = nouveau ménage", _suite(17 * 60), False)
+verif("1.9.0 : aucune fin connue = nouveau ménage", _suite(None), False)
+_dpt = next(a for a in _dp["actions"] if a.get("action") == "script.conchita_theme_son")["data"]
+verif("1.9.0 : départ transmet suite et si_calme", (_dpt.get("suite"), _dpt.get("si_calme")), ("{{ suite }}", "{{ suite }}"))
+verif("1.9.0 : la fin retient son heure en premier", (fin["actions"][0]["action"], fin["actions"][0]["target"]["entity_id"]), ("input_datetime.set_datetime", "input_datetime.conchita_derniere_fin"))
+_lav = next(a for a in PKG["automation"] if a["id"] == "conchita_lavage")
+verif("1.9.0 : lavage : début de lavage seulement (pas l'ajout d'eau)", (_lav["triggers"][0]["entity_id"], sorted(_lav["triggers"][0]["from"]), _lav["triggers"][0]["to"]), ("sensor.conchita_self_wash_base_status", ["idle", "returning"], "washing"))
+verif("1.9.0 : lavage tracé + si_calme", ("LAVAGE" in str(_lav["actions"]), _lav["actions"][-1]["data"]), (True, {"moment": "lavage", "si_calme": True}))
+_seq = str(PKG["script"]["conchita_theme_son"]["sequence"])
+verif("1.9.0 : heure du son d'événement retenue", "input_datetime.conchita_dernier_evenement" in _seq, True)
+verif("1.9.0 : erreur toujours reconnaissable (pas au hasard)", "erreur" in TS["evenements"], False)
 
 # ---------------- Fréquence des petites phrases (1.8.0) ----------------
 _pa = next(a for a in PKG["automation"] if a["id"] == "conchita_pendant")
