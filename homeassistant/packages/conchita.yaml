@@ -1,5 +1,5 @@
 # =====================================================================
-#  CONCHITA WINS - package Home Assistant  (version 1.7.3)
+#  CONCHITA WINS - package Home Assistant  (version 1.7.4)
 #
 #  Lit les événements de l'intégration Dreame Vacuum (Tasshack) et
 #  fait des annonces sur les Echo via Alexa Media Player.
@@ -159,6 +159,7 @@ script:
         livi_presque_excellent: "C'est même excellent... presque excellent, presque parfait, presque comme moi !"
         livi_power_ranking: "Si tu n'es pas de mon avis, tu ne seras pas non plus dans les power rankings !"
         livi_chanteur: "J'ai eu la chance de voir Pan chanter... vraiment incroyable !"
+        livi_casse_gueule: "Y a rien de compliqué... Mais c'est pas possible ! Mais bordel !"
         livi_pa_pa_pa: "Pa pa paaa, pa papa !"
         livi_partage_passion: "Partage de la passion !"
         livi_merci: "Merciiii !"
@@ -345,7 +346,7 @@ script:
           vidage: ["baraki_sac"]
         livi:
           depart: ["livi_bonsoir"]
-          pendant: ["livi_franchement", "livi_pa_pa_pa", "livi_partage_passion", "livi_compte", "livi_ancienne_strat", "livi_blagounette", "livi_au_naturel", "livi_presque_excellent", "livi_power_ranking", "livi_chanteur"]
+          pendant: ["livi_franchement", "livi_pa_pa_pa", "livi_partage_passion", "livi_compte", "livi_ancienne_strat", "livi_blagounette", "livi_au_naturel", "livi_presque_excellent", "livi_power_ranking", "livi_chanteur", "livi_casse_gueule"]
           fin: ["livi_merci"]
           fin_parfaite: ["livi_merci_beaucoup"]
           vidage: ["livi_tres_touchant"]
@@ -539,7 +540,7 @@ script:
           logger: conchita.trace
           level: warning
           message: >-
-            DIAGNOSTIC v1.7.3 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
+            DIAGNOSTIC v1.7.4 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
             | url_sons='{{ states('input_text.conchita_url_sons') }}' | sons={{ states('input_boolean.conchita_sons') }}
             | silence_nuit={{ states('input_boolean.conchita_silence_nuit') }} {{ states('input_datetime.conchita_silence_debut') }}->{{ states('input_datetime.conchita_silence_fin') }}
             | bilan={{ states('input_boolean.conchita_annoncer_bilan') }} | mouchard={{ states('input_boolean.conchita_mouchard') }}

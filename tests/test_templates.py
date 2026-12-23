@@ -133,7 +133,7 @@ verif("1.7.0 : 7 nouveaux thèmes dans réglage, tirage et écoute", [t for t in
 verif("1.7.0 : chaque nouveau thème a les 5 moments remplis", [t for t in NOUVEAUX if any(not banque[t].get(m) for m in ("depart", "pendant", "fin", "fin_parfaite", "vidage"))], [])
 verif("1.7.0 : au moins 3 phrases pendant le ménage par thème", [t for t in NOUVEAUX if len(banque[t]["pendant"]) < 3], [])
 verif("1.7.0 : thème des sons cohérent avec sons.yaml", [i for t in NOUVEAUX for l in banque[t].values() for i in l if next(x for x in SONS_YAML["sons"] if x["id"] == i).get("theme") != t], [])
-verif("1.7.1 : livi inchangé + nouveaux extraits au tirage pendant", banque["livi"], {"depart": ["livi_bonsoir"], "pendant": ["livi_franchement", "livi_pa_pa_pa", "livi_partage_passion", "livi_compte", "livi_ancienne_strat", "livi_blagounette", "livi_au_naturel", "livi_presque_excellent", "livi_power_ranking", "livi_chanteur"], "fin": ["livi_merci"], "fin_parfaite": ["livi_merci_beaucoup"], "vidage": ["livi_tres_touchant"]})
+verif("1.7.1 : livi inchangé + nouveaux extraits au tirage pendant", banque["livi"], {"depart": ["livi_bonsoir"], "pendant": ["livi_franchement", "livi_pa_pa_pa", "livi_partage_passion", "livi_compte", "livi_ancienne_strat", "livi_blagounette", "livi_au_naturel", "livi_presque_excellent", "livi_power_ranking", "livi_chanteur", "livi_casse_gueule"], "fin": ["livi_merci"], "fin_parfaite": ["livi_merci_beaucoup"], "vidage": ["livi_tres_touchant"]})
 verif("1.7.0 : mortal kombat inchangé", banque["mortal_kombat"]["pendant"], ["mk_toasty", "mk_excellent", "mk_combo", "mk_get_over_here", "mk_brutality", "mk_outstanding", "mk_finish_it"])
 
 def th(etats_sup, ctx):
