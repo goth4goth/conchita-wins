@@ -15,3 +15,6 @@ outils/clonage.log
 outils/.venv_clone/
 outils/clonage_plantage.log
 outils/modeles_voix/
+outils/ethernet_et_ha.log
+outils/reseau_migration.txt
+outils/installer_home_assistant.avant_*.ps1

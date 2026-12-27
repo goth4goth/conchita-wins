@@ -28,6 +28,7 @@ Ton robot aspirateur Dreame X40 **Conchita** se fait annoncer sur tous tes Echo,
 4_diagnostic_home_assistant.bat diagnostic complet de la VM et du réseau (lecture seule)
 nettoyer_clonage.bat         libère l'espace laissé par l'ancien clonage de voix (1.5.x), une seule fois
 5_accelerer_reseau_vm.bat    accélère les téléchargements de la VM (réversible : « annuler »)
+6_ethernet_et_home_assistant.bat  rend le câble Ethernet au PC, garde Home Assistant à côté, puis affiche un bilan
 demarrer_home_assistant.bat  uniquement pour une installation VirtualBox (option)
 outils/sons.yaml             phrases, voix et adresse publique des sons  ← à personnaliser
 outils/generer_sons.py       générateur (edge-tts gratuit + ffmpeg intégré)
