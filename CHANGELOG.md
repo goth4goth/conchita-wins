@@ -1,5 +1,14 @@
 # Historique des versions
 
+## 1.10.0 (2026-12-27)
+- **L'Ethernet reste au PC, Home Assistant marche à côté.** Le commutateur `HA Câble` (1.3.0 à 1.9.0) réservait la carte Ethernet à Home Assistant, et la tâche planifiée le recréait toutes les 2 min : Windows affichait « Ethernet limité ». Il est retiré et n'est plus jamais créé. Home Assistant passe par le Default Switch (NAT), donc par la connexion du PC.
+- Nouveau **`6_ethernet_et_home_assistant.bat`** : retire `HA Câble`, rend la carte à Windows, vérifie Home Assistant, puis affiche un bilan complet (route Internet, plantages de la carte Ethernet, Valorant, accès téléphone) dans `outils/ethernet_et_ha.log`. Valorant ouvert : bilan seulement, rien n'est modifié.
+- **Accès depuis le téléphone** : `http://<adresse du PC>:8123` (redirection, réseau local seulement). Change par rapport à `http://homeassistant.local`, qui ne marchait qu'avec le câble réservé.
+- Tâche « Conchita - réseau Home Assistant » : toutes les 5 min au lieu de 2, suit seulement l'adresse de la VM, ne touche plus jamais à une carte du PC.
+- Limite : les téléchargements **de Home Assistant** (mises à jour) peuvent être plus lents qu'avec le câble réservé. Les annonces ne sont pas concernées.
+- Nouveau test `tests/test_reseau.ps1` (faux Windows/Hyper-V).
+- Package : seulement le numéro de version, inutile de le recoller dans Home Assistant.
+
 ## 1.9.0 (2026-12-23)
 - **Un son au hasard à chaque événement**, pour tous les thèmes sauf `classique` : au départ, à la fin, au vidage du bac et au nouveau moment **lavage des serpillières**, le son est tiré dans **tout le thème** (avant : un son attitré par moment). La mémoire anti-répétition est commune avec les petites phrases. Une seule victoire par fin (plus de son « fin parfaite » ajouté hors classique).
 - **Nouveau : lavage des serpillières** (automation « Conchita - lavage des serpillières ») : début d'un lavage à la base (`sensor.conchita_self_wash_base_status` idle/returning → washing, vu dans le journal du 23/12, 2 fois par pièce). Rien en classique.

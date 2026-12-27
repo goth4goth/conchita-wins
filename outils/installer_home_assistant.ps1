@@ -3,28 +3,32 @@
   Conchita WINS - installation de Home Assistant OS dans Hyper-V (gratuit).
   - Télécharge l'image officielle (github.com/home-assistant/operating-system)
   - Crée la VM "Home Assistant" (Gen 2, 2 Go, 2 CPU, Secure Boot désactivé)
-  - Réseau, choisi automatiquement :
-      * câble Ethernet branché avec Internet ET le PC a une autre connexion (Wi-Fi) : commutateur 'HA Câble'
-        réservé à Home Assistant (pleine vitesse, joignable du téléphone ; le PC n'utilise pas ce câble) ;
-      * sinon : 'Default Switch' d'Hyper-V (NAT), la connexion du PC n'est pas touchée.
-    JAMAIS de commutateur externe sur le Wi-Fi (ralentissait tout le PC en 1.1.2).
-  - Tâche planifiée « Conchita - réseau Home Assistant » au démarrage de Windows puis toutes les 2 min :
-    câble débranché => repli automatique sur le Default Switch (Wi-Fi du PC), câble rebranché => retour
-    sur le câble. N'écrit dans outils\reseau_auto.log que lorsqu'elle change quelque chose.
+  - Réseau : TOUJOURS le 'Default Switch' d'Hyper-V (NAT). Home Assistant sort sur Internet par la connexion
+    du PC (câble ou Wi-Fi, celle que Windows utilise) et la carte Ethernet reste entièrement au PC.
+    JAMAIS de commutateur externe, ni sur le Wi-Fi (ralentissait le PC en 1.1.2), ni sur le câble
+    ('HA Câble', 1.3.0 à 1.9.0 : privait Windows de l'Ethernet).
+  - Accès depuis le téléphone : http://<adresse du PC>:8123, redirigé vers la VM (réseau local seulement).
+  - Tâche planifiée « Conchita - réseau Home Assistant » au démarrage de Windows puis toutes les 5 min :
+    garde la VM sur le Default Switch et suit son adresse pour la redirection. Elle ne touche JAMAIS à une
+    carte du PC. N'écrit dans outils\reseau_auto.log que lorsqu'elle change quelque chose.
+  - -Reseau : répare le réseau puis affiche un bilan complet (outils\ethernet_et_ha.log). Si Valorant est
+    ouvert, ne modifie rien et fait seulement le bilan.
   - Démarrage automatique avec Windows
   Relançable sans risque : si la VM existe déjà, rien n'est recréé ; le script vérifie le réseau,
-  retire l'ancien commutateur 'HA Externe' (v1.1.2, ralentissait le Wi-Fi), puis attend Home Assistant.
+  retire les anciens commutateurs 'HA Externe' et 'HA Câble', puis attend Home Assistant.
   Journal complet : outils\installation_ha.log
 #>
-param([switch]$ReseauSeulement)
+param([switch]$ReseauSeulement, [switch]$Reseau)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$Journal  = Join-Path $PSScriptRoot $(if ($ReseauSeulement) { 'reseau_auto.log' } else { 'installation_ha.log' })
+$Journal  = Join-Path $PSScriptRoot $(if ($ReseauSeulement) { 'reseau_auto.log' } elseif ($Reseau) { 'ethernet_et_ha.log' } else { 'installation_ha.log' })
 $Adresse  = Join-Path $PSScriptRoot 'home_assistant_adresse.txt'
 $NomVM    = 'Home Assistant'
-$NomSwitch = 'HA Externe'
 $NomNAT   = 'Default Switch'
-$NomCable = 'HA Câble'
+$AnciensCommutateurs = @('HA Câble', 'HA Externe')   # créés par les versions 1.1.x à 1.9.0, à retirer
+$PortPC   = 8123                          # http://<adresse du PC>:8123 depuis le téléphone
+$RegleParefeu = 'ConchitaHomeAssistant8123'
+$DateMigration = Join-Path $PSScriptRoot 'reseau_migration.txt'
 $NomTache = 'Conchita - réseau Home Assistant'
 $NomHA    = 'homeassistant.mshome.net'   # nom stable fourni par le Default Switch
 $Dossier  = Join-Path $env:SystemDrive 'HomeAssistantVM'
@@ -55,56 +59,7 @@ function Cartes-Internet {
         ForEach-Object { Get-NetAdapter -InterfaceIndex $_.InterfaceIndex -ErrorAction SilentlyContinue } | Where-Object { $_ })
 }
 
-function Hote-A-Internet($nomSwitch) {
-    $h = Get-NetAdapter -Name "vEthernet ($nomSwitch)" -ErrorAction SilentlyContinue
-    if (-not $h) { return $false }
-    return [bool](Cartes-Internet | Where-Object { $_.ifIndex -eq $h.ifIndex })
-}
-
-# Renvoie le commutateur à utiliser ; $script:ReseauChange = $true si on l'a créé ou réparé.
-function Preparer-Reseau {
-    Etape "Réseau (commutateur virtuel externe)"
-    $script:ReseauChange = $false
-    Lister-Cartes
-    $sw = Get-VMSwitch -Name $NomSwitch -ErrorAction SilentlyContinue
-    if ($sw) {
-        if (Hote-A-Internet $NomSwitch) {
-            Ok "Commutateur '$NomSwitch' relié à '$($sw.NetAdapterInterfaceDescription)' : accès Internet OK"
-            return $sw
-        }
-        Info "Commutateur '$NomSwitch' relié à '$($sw.NetAdapterInterfaceDescription)' : PAS d'accès Internet par cette carte, réparation."
-    }
-    $physiques = @(Cartes-Internet | Where-Object { $_.InterfaceDescription -notmatch 'Hyper-V' } |
-        Sort-Object { (Get-NetIPInterface -InterfaceIndex $_.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).InterfaceMetric })
-    if ($physiques.Count -eq 0) {
-        # Internet passe peut-être déjà par un autre commutateur externe (créé hors de ce script) : on le réutilise.
-        $autre = Get-VMSwitch -SwitchType External -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne $NomSwitch -and (Hote-A-Internet $_.Name) } | Select-Object -First 1
-        if ($autre) {
-            Ok "Commutateur externe existant réutilisé (accès Internet OK) : $($autre.Name)"
-            $script:ReseauChange = $true
-            return $autre
-        }
-        throw "Aucune carte réseau avec accès Internet trouvée (Wi-Fi ou câble). Vérifie que le PC a Internet, puis relance."
-    }
-    $carte = $physiques[0]
-    Info "Carte choisie (celle qui a Internet) : $($carte.Name) ($($carte.InterfaceDescription))"
-    Info "La connexion du PC va se couper quelques secondes..."
-    if ($sw) {
-        Set-VMSwitch -Name $NomSwitch -NetAdapterName $carte.Name -AllowManagementOS $true
-        Ok "Commutateur '$NomSwitch' réparé : maintenant relié à $($carte.Name)"
-    } else {
-        $sw = New-VMSwitch -Name $NomSwitch -NetAdapterName $carte.Name -AllowManagementOS $true
-        Ok "Commutateur '$NomSwitch' créé sur $($carte.Name)"
-    }
-    $script:ReseauChange = $true
-    $fin = (Get-Date).AddSeconds(90)
-    while ((Get-Date) -lt $fin -and -not (Hote-A-Internet $NomSwitch)) { Start-Sleep -Seconds 5 }
-    if (Hote-A-Internet $NomSwitch) { Ok "Le PC a retrouvé Internet par '$NomSwitch'" }
-    else { Info "Le PC n'a pas encore retrouvé Internet par '$NomSwitch' après 90 s (on continue, c'est noté)." ; Lister-Cartes }
-    return (Get-VMSwitch -Name $NomSwitch)
-}
-
-# Branche la VM sur le commutateur ; si le réseau a changé, débranche/rebranche le câble virtuel
+# Branche la VM sur le commutateur : son câble virtuel est débranché/rebranché
 # pour que Home Assistant redemande une adresse (pas de redémarrage de la VM).
 function Brancher-VM($sw) {
     $na = Get-VMNetworkAdapter -VMName $NomVM | Select-Object -First 1
@@ -114,11 +69,6 @@ function Brancher-VM($sw) {
         if ((Get-VM -Name $NomVM).State -eq 'Running') { Disconnect-VMNetworkAdapter -VMName $NomVM; Start-Sleep -Seconds 3 }
         Connect-VMNetworkAdapter -VMName $NomVM -SwitchName $sw.Name
         Ok "VM branchée sur '$($sw.Name)' (au lieu de '$ancien') : elle va redemander une adresse"
-    } elseif ($script:ReseauChange -and (Get-VM -Name $NomVM).State -eq 'Running') {
-        Disconnect-VMNetworkAdapter -VMName $NomVM
-        Start-Sleep -Seconds 3
-        Connect-VMNetworkAdapter -VMName $NomVM -SwitchName $sw.Name
-        Ok "Câble virtuel de la VM débranché/rebranché : elle va redemander une adresse"
     }
 }
 
@@ -131,67 +81,205 @@ function Preparer-Reseau-NAT {
         throw "Default Switch introuvable sur ce PC (Windows 10 récent requis). Rien n'est modifié : dis-le à Claude." 
     }
     Ok "Default Switch disponible (type $($sw.SwitchType))"
-    $script:ReseauChange = $false
     return $sw
 }
 
 function Est-Cable($a) { $a.PhysicalMediaType -eq '802.3' -and $a.InterfaceDescription -notmatch 'Hyper-V|Virtual|Bluetooth|VPN|TAP' }
 
-# Choix automatique : câble réservé à HA si possible, sinon Default Switch. Jamais d'externe sur le Wi-Fi.
-function Preparer-Reseau-Auto {
-    Etape "Réseau : choix automatique (câble réservé à Home Assistant si branché, sinon Default Switch)"
-    $swC = Get-VMSwitch -Name $NomCable -ErrorAction SilentlyContinue
-    if ($swC) {
-        $a = Get-NetAdapter -InterfaceDescription $swC.NetAdapterInterfaceDescription -ErrorAction SilentlyContinue
-        Info "Commutateur '$NomCable' existant, câble '$($a.Name)' état=$($a.Status)"
-        if ($a -and $a.Status -eq 'Up') {
-            Lister-Cartes
-            Ok "Câble branché : VM sur '$NomCable' (le PC garde sa propre connexion)"
-            $script:ReseauChange = $false
-            return $swC
+function Valorant-Ouvert { [bool](Get-Process -Name 'VALORANT*' -ErrorAction SilentlyContinue) }
+
+function Anciens-Commutateurs { @(Get-VMSwitch -ErrorAction SilentlyContinue | Where-Object { $AnciensCommutateurs -contains $_.Name }) }
+
+function Cartes-Cable { @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { Est-Cable $_ }) }
+
+function IPv4-De($carte) {
+    @(Get-NetIPAddress -InterfaceIndex $carte.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -notlike '169.254.*' } | ForEach-Object { $_.IPAddress })[0]
+}
+
+function Attendre-IPv4($nomCarte, $secondes = 45) {
+    $fin = (Get-Date).AddSeconds($secondes)
+    do {
+        $c = Get-NetAdapter -Name $nomCarte -ErrorAction SilentlyContinue
+        if ($c) { $ip = IPv4-De $c; if ($ip) { return $ip } }
+        Start-Sleep -Seconds 3
+    } while ((Get-Date) -lt $fin)
+}
+
+# Rend les cartes Ethernet à Windows : IPv4 & co réactivés, lien Hyper-V orphelin retiré, adresse obtenue.
+# Une carte qui appartient encore à un commutateur externe (créé hors de Conchita) n'est pas touchée.
+function Rendre-Cartes-Cable {
+    $prises = @(Get-VMSwitch -SwitchType External -ErrorAction SilentlyContinue | ForEach-Object { $_.NetAdapterInterfaceDescription })
+    foreach ($c in Cartes-Cable) {
+        if ($c.Status -ne 'Up') { Info "Carte '$($c.Name)' : câble débranché, laissée telle quelle"; continue }
+        if ($prises -contains $c.InterfaceDescription) { Info "Carte '$($c.Name)' : utilisée par un autre commutateur externe, laissée telle quelle"; continue }
+        $ipv4 = Get-NetAdapterBinding -Name $c.Name -ComponentID 'ms_tcpip' -ErrorAction SilentlyContinue
+        $vms  = Get-NetAdapterBinding -Name $c.Name -ComponentID 'vms_pp' -ErrorAction SilentlyContinue
+        if (($ipv4 -and -not $ipv4.Enabled) -or ($vms -and $vms.Enabled)) {
+            if ($vms -and $vms.Enabled) { Disable-NetAdapterBinding -Name $c.Name -ComponentID 'vms_pp'; Ok "Carte '$($c.Name)' : lien Hyper-V resté accroché, retiré" }
+            foreach ($id in 'ms_tcpip', 'ms_tcpip6', 'ms_msclient', 'ms_server', 'ms_pacer', 'ms_lltdio', 'ms_rspndr') {
+                $l = Get-NetAdapterBinding -Name $c.Name -ComponentID $id -ErrorAction SilentlyContinue
+                if ($l -and -not $l.Enabled) { Enable-NetAdapterBinding -Name $c.Name -ComponentID $id; Ok "Carte '$($c.Name)' : protocole $id réactivé" }
+            }
         }
-        Info "Câble débranché : repli sur le Default Switch (retour automatique sur le câble quand il sera rebranché)"
-        return Preparer-Reseau-NAT
+        $ip = Attendre-IPv4 $c.Name
+        if (-not $ip) {
+            Info "Carte '$($c.Name)' sans adresse : redémarrage de la carte"
+            Restart-NetAdapter -Name $c.Name -Confirm:$false
+            $ip = Attendre-IPv4 $c.Name
+        }
+        if ($ip) { Ok "Carte '$($c.Name)' rendue à Windows : $ip" }
+        else { Write-Host "  !!  Carte '$($c.Name)' : toujours pas d'adresse IP. Le PC garde son autre connexion." -ForegroundColor Red }
     }
-    $internet = Cartes-Internet
-    $cable = $internet | Where-Object { Est-Cable $_ } | Select-Object -First 1
-    $autres = @($internet | Where-Object { $_.InterfaceDescription -notmatch 'Hyper-V' -and -not (Est-Cable $_) })
-    if ($cable -and $autres.Count -gt 0) {
-        Lister-Cartes
-        Info "Câble avec Internet : $($cable.Name) ($($cable.InterfaceDescription)) / le PC garde : $(($autres | ForEach-Object { $_.Name }) -join ', ')"
-        Info "Le câble est réservé à Home Assistant : ton PC continue d'utiliser $(($autres | ForEach-Object { $_.Name }) -join ', ')."
-        $swC = New-VMSwitch -Name $NomCable -NetAdapterName $cable.Name -AllowManagementOS $false
-        Ok "Commutateur '$NomCable' créé sur $($cable.Name) (non partagé avec le PC)"
-        $script:ReseauChange = $true
-        return $swC
-    }
-    if ($cable) { Info "Le câble $($cable.Name) est la SEULE connexion du PC : on ne le réserve pas (le PC perdrait Internet). Default Switch." }
-    else { Info "Pas de câble Ethernet avec Internet : Default Switch" }
-    return Preparer-Reseau-NAT
 }
 
-# Faut-il changer le réseau de la VM ? (vérification rapide et silencieuse, pour la tâche toutes les 2 min)
-function Reseau-A-Changer {
-    $na  = Get-VMNetworkAdapter -VMName $NomVM | Select-Object -First 1
-    $swC = Get-VMSwitch -Name $NomCable -ErrorAction SilentlyContinue
-    $cableUp = $false
-    if ($swC) { $a = Get-NetAdapter -InterfaceDescription $swC.NetAdapterInterfaceDescription -ErrorAction SilentlyContinue; $cableUp = [bool]($a -and $a.Status -eq 'Up') }
-    if ($na.SwitchName -eq $NomCable) { return (-not $cableUp) }          # câble débranché => repli
-    if ($na.SwitchName -eq $NomNAT) {
-        if ($swC) { return $cableUp }                                        # câble rebranché => retour
-        $internet = Cartes-Internet
-        $cable  = $internet | Where-Object { Est-Cable $_ } | Select-Object -First 1
-        $autres = @($internet | Where-Object { $_.InterfaceDescription -notmatch 'Hyper-V' -and -not (Est-Cable $_) })
-        return [bool]($cable -and $autres.Count -gt 0)                       # nouveau câble branché
+# --- Accès depuis le téléphone : port 8123 du PC -> Home Assistant dans la VM ---
+$ClePortProxy = 'HKLM:\SYSTEM\CurrentControlSet\Services\PortProxy\v4tov4\tcp'
+function Redirection-Actuelle {   # "ip/port" ou $null
+    $p = Get-ItemProperty -Path $ClePortProxy -ErrorAction SilentlyContinue
+    if ($p) { $p."0.0.0.0/$PortPC" }
+}
+function Port-Ouvert($ip, $port) {
+    $t = New-Object System.Net.Sockets.TcpClient
+    try { return ($t.ConnectAsync($ip, [int]$port).Wait(2000) -and $t.Connected) } catch { return $false } finally { $t.Close() }
+}
+function Est-HomeAssistant($url) {
+    try { $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 8; return ($r.StatusCode -lt 500 -and $r.Content -match 'Home Assistant|home-assistant') } catch { return $false }
+}
+# "ip/port" de Home Assistant dans la VM, ou $null s'il ne répond pas (encore).
+function Chercher-Cible {
+    $ips = @((Get-VMNetworkAdapter -VMName $NomVM).IPAddresses)
+    try { $ips += @(Resolve-DnsName -Name $NomHA -Type A -ErrorAction Stop | ForEach-Object { $_.IPAddress }) } catch { }
+    $ips += @(IP-Par-ARP)
+    foreach ($ip in @($ips | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' } | Select-Object -Unique)) {
+        foreach ($port in 80, 8123) {
+            $u = if ($port -eq 80) { "http://$ip/" } else { "http://${ip}:$port/" }
+            if ((Port-Ouvert $ip $port) -and (Est-HomeAssistant $u)) { return "$ip/$port" }
+        }
     }
-    return $true                                                             # autre commutateur : on normalise
+}
+function Poser-Redirection($cible) {
+    $ancienne = Redirection-Actuelle
+    if (-not $ancienne -and @(Get-NetTCPConnection -LocalPort $PortPC -State Listen -ErrorAction SilentlyContinue).Count -gt 0) {
+        Info "Port $PortPC du PC déjà pris par un autre programme : pas d'accès depuis le téléphone (Home Assistant marche quand même)."
+        return
+    }
+    $svc = Get-Service iphlpsvc
+    if ($svc.StartType -eq 'Disabled') { Set-Service iphlpsvc -StartupType Automatic }
+    if ($svc.Status -ne 'Running') { Start-Service iphlpsvc }
+    $ip, $port = $cible -split '/'
+    if ($ancienne -ne $cible) {
+        netsh interface portproxy set v4tov4 listenport=$PortPC listenaddress=0.0.0.0 connectport=$port connectaddress=$ip | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "netsh portproxy a échoué (code $LASTEXITCODE)" }
+        Ok "Accès téléphone : port $PortPC du PC -> $cible (avant : $(if ($ancienne) { $ancienne } else { 'aucun' }))"
+    } else { Ok "Accès téléphone : port $PortPC du PC -> $cible (inchangé)" }
+    if (-not (Get-NetFirewallRule -Name $RegleParefeu -ErrorAction SilentlyContinue)) {
+        New-NetFirewallRule -Name $RegleParefeu -DisplayName "Conchita - Home Assistant (port $PortPC, réseau local)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort $PortPC -RemoteAddress LocalSubnet -Profile Any | Out-Null
+        Ok "Pare-feu : port $PortPC ouvert au réseau local seulement"
+    }
 }
 
-# Tâche planifiée : au démarrage de Windows puis toutes les 2 min, refait le choix du réseau si besoin.
+# Remet tout le réseau en ordre. Sans effet si tout est déjà bon.
+function Reparer-Reseau {
+    $sw = Preparer-Reseau-NAT
+    $anciens = Anciens-Commutateurs
+    $na = Get-VMNetworkAdapter -VMName $NomVM -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ((Valorant-Ouvert) -and ($anciens.Count -gt 0 -or ($na -and $na.SwitchName -ne $NomNAT))) {
+        throw "Valorant est ouvert et cette étape coupe le réseau quelques secondes. Ferme Valorant puis relance. Rien n'a été modifié."
+    }
+    if ($na) {
+        # La tâche d'abord : l'ancienne version recréait 'HA Câble' toutes les 2 min.
+        Stop-ScheduledTask -TaskName $NomTache -ErrorAction SilentlyContinue
+        Installer-Tache-Reseau
+        Brancher-VM $sw
+    }
+    Retirer-Anciens-Commutateurs
+    Rendre-Cartes-Cable
+    if (-not (Test-Path $DateMigration)) { Set-Content -Path $DateMigration -Value (Get-Date).ToString('o') -Encoding ASCII }
+    return $sw
+}
+
+# Tâche toutes les 5 min : silencieuse si tout va bien, ne touche à aucune carte du PC.
+function Entretenir-Reseau {
+    $na = Get-VMNetworkAdapter -VMName $NomVM | Select-Object -First 1
+    if ($na.SwitchName -ne $NomNAT) {
+        Demarrer-Journal
+        Etape "VM sur '$($na.SwitchName)' : retour sur le Default Switch ($(Get-Date))"
+        Brancher-VM (Get-VMSwitch -Name $NomNAT)
+    }
+    if ((Get-VM -Name $NomVM).State -ne 'Running') { return }
+    $actuelle = Redirection-Actuelle
+    if ($actuelle) { $ip, $port = $actuelle -split '/'; if (Port-Ouvert $ip $port) { return } }
+    $cible = Chercher-Cible
+    if (-not $cible -or $cible -eq $actuelle) { return }      # Home Assistant démarre : on réessaie dans 5 min
+    if (-not $script:Transcription) { Demarrer-Journal }
+    Etape "Nouvelle adresse de Home Assistant ($(Get-Date))"
+    Poser-Redirection $cible
+}
+
+# Adresse à ouvrir sur ce PC : la première qui répond vraiment (le fichier d'adresse peut être périmé).
+function Url-Sur-PC($cible) {
+    $ip, $port = $cible -split '/'
+    $suffixe = if ($port -eq '80') { '' } else { ":$port" }
+    $url = @("http://$NomHA$suffixe", "http://homeassistant.local$suffixe") | Where-Object { Est-HomeAssistant "$_/" } | Select-Object -First 1
+    if (-not $url) { $url = "http://$ip$suffixe" }
+    Set-Content -Path $Adresse -Value $url -Encoding UTF8
+    return $url
+}
+
+function Bilan {
+    Etape "BILAN ($(Get-Date))"
+    Lister-Cartes
+    $pb = @()
+    $route = Find-NetRoute -RemoteIPAddress 1.1.1.1 -ErrorAction SilentlyContinue | Where-Object { $_.NextHop } | Select-Object -First 1
+    $cable = Cartes-Cable | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1
+    $parCable = [bool]($cable -and $route -and $route.InterfaceIndex -eq $cable.ifIndex)
+    Info "Internet du PC passe par : $($route.InterfaceAlias)"
+    if (-not $cable) { $pb += "aucun câble Ethernet branché n'est détecté" }
+    elseif (-not $parCable) { $pb += "le PC passe par '$($route.InterfaceAlias)' et pas par le câble '$($cable.Name)' (adresse : $(IPv4-De $cable))" }
+    foreach ($s in Anciens-Commutateurs) { $pb += "le commutateur '$($s.Name)' est encore là" }
+
+    $na = Get-VMNetworkAdapter -VMName $NomVM | Select-Object -First 1
+    Info "VM : état=$((Get-VM -Name $NomVM).State) commutateur='$($na.SwitchName)' IP=$($na.IPAddresses -join ',')"
+    $t = Get-ScheduledTask -TaskName $NomTache -ErrorAction SilentlyContinue
+    Info "Tâche « $NomTache » : $(if ($t) { "$($t.State) / $($t.Actions[0].Arguments)" } else { 'absente' })"
+    $cible = Chercher-Cible
+    if ($cible) { Ok "Home Assistant répond : $cible" } else { $pb += "Home Assistant ne répond pas" }
+    Info "Redirection : port $PortPC du PC -> $(Redirection-Actuelle)"
+    $ipPC = if ($route) { @(Get-NetIPAddress -InterfaceIndex $route.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object { $_.IPAddress })[0] }
+    $urlTel = "http://${ipPC}:$PortPC"
+    $telOK = [bool]($ipPC -and (Est-HomeAssistant "$urlTel/"))
+    if (-not $telOK) { $pb += "l'accès depuis le téléphone ($urlTel) ne répond pas$(if ((Valorant-Ouvert) -and -not (Redirection-Actuelle)) { ' : pas encore installé, ferme Valorant puis relance ce fichier' })" }
+    if ("$($t.State)" -eq 'Disabled') { $pb += "la tâche qui suit l'adresse de Home Assistant est désactivée : ferme Valorant puis relance ce fichier" }
+
+    $debut = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+    $jeu = Get-Process -Name 'VALORANT-Win64-Shipping' -ErrorAction SilentlyContinue | Select-Object -First 1
+    $crash = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 10400; StartTime = (Get-Date).AddDays(-14) } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'Realtek' })
+    foreach ($g in @($crash | Group-Object { $_.TimeCreated.ToString('yyyy-MM-dd') } | Sort-Object Name)) { Info "Plantages de la carte Ethernet le $($g.Name) : $($g.Count)" }
+    $mig = if (Test-Path $DateMigration) { [datetime]::Parse((Get-Content $DateMigration -TotalCount 1)) } else { $debut }
+    $depuis = if ($mig -gt $debut) { $mig } else { $debut }
+    $recents = @($crash | Where-Object { $_.TimeCreated -gt $depuis })
+    Info "Démarrage du PC : $debut / réseau séparé depuis : $mig / Valorant ouvert depuis : $(if ($jeu) { $jeu.StartTime } else { 'fermé' })"
+    foreach ($e in @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Hyper-V-VmSwitch'; Id = 9, 62; StartTime = (Get-Date).AddDays(-2) } -MaxEvents 30 -ErrorAction SilentlyContinue)) { Info "Hyper-V $($e.TimeCreated.ToString('dd/MM HH:mm:ss')) : $(($e.Message -split "`n")[0])" }
+    $auto = Join-Path $PSScriptRoot 'reseau_auto.log'
+    if (Test-Path $auto) { Info "Fin de reseau_auto.log :"; Get-Content $auto -Tail 25 -Encoding UTF8 | ForEach-Object { Info "  | $_" } }
+
+    Etape "RÉSULTAT"
+    if ($parCable) { Ok "Ton PC utilise l'Ethernet ('$($cable.Name)', $($cable.LinkSpeed), $ipPC)" }
+    if ($cible) { $urlPC = Url-Sur-PC $cible; Ok "Home Assistant marche en même temps, sur ce PC : $urlPC" }
+    if ($telOK) { Ok "Depuis le téléphone (Wi-Fi de la maison) : $urlTel" }
+    foreach ($x in $pb) { Write-Host "  !!  $x" -ForegroundColor Red }
+    if ($recents.Count -gt 0) { Write-Host "  !!  La carte Ethernet a planté $($recents.Count) fois depuis (dernier : $($recents[0].TimeCreated)). Home Assistant ne l'utilise plus : le pilote Realtek est à revoir." -ForegroundColor Red }
+    elseif ($jeu -and ((Get-Date) - $jeu.StartTime).TotalMinutes -ge 5) { Ok "Valorant ouvert depuis plus de 5 min et aucun plantage de la carte : c'est réglé" }
+    elseif ($jeu) { Info "Aucun plantage de la carte, mais Valorant est ouvert depuis moins de 5 min : relance dans quelques minutes." }
+    else { Info "Aucun plantage de la carte. Joue 5 min à Valorant, puis relance ce fichier sans fermer le jeu." }
+}
+
+# Tâche planifiée : au démarrage de Windows puis toutes les 5 min (voir Entretenir-Reseau).
 function Installer-Tache-Reseau {
     $ps = Join-Path $PSScriptRoot 'installer_home_assistant.ps1'
     $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$ps`" -ReseauSeulement"
-    $rep = (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 2)).Repetition
+    $rep = (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5)).Repetition
     $t1 = New-ScheduledTaskTrigger -AtStartup
     $t1.Delay = 'PT1M'
     $t1.Repetition = $rep
@@ -201,25 +289,21 @@ function Installer-Tache-Reseau {
     $reg = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
     Register-ScheduledTask -TaskName $NomTache -Action $action -Trigger @($t1, $t2) -Principal $princ -Settings $reg -Force | Out-Null
     $t = Get-ScheduledTask -TaskName $NomTache
-    Ok "Tâche « $NomTache » : au démarrage puis toutes les 2 min (état $($t.State)), journal outils\reseau_auto.log seulement en cas de changement"
+    Ok "Tâche « $NomTache » : au démarrage puis toutes les 5 min (état $($t.State)), journal outils\reseau_auto.log seulement en cas de changement"
 }
 
-# Retire l'ancien commutateur externe 'HA Externe' s'il ne sert plus à aucune VM (il ralentissait le Wi-Fi du PC).
-function Retirer-Ancien-Commutateur($swUtilise) {
-    if ($swUtilise.Name -eq $NomSwitch) { return }
-    $old = Get-VMSwitch -Name $NomSwitch -ErrorAction SilentlyContinue
-    if (-not $old) { Info "Pas d'ancien commutateur '$NomSwitch' : rien à retirer"; return }
-    $autres = @(Get-VMNetworkAdapter -All | Where-Object { -not $_.IsManagementOs -and $_.SwitchName -eq $NomSwitch -and $_.VMName -ne $NomVM })
-    if ($autres.Count -gt 0) { Info "'$NomSwitch' sert encore à : $(($autres | ForEach-Object { $_.VMName }) -join ', ') : on le garde"; return }
-    Info "Retrait de l'ancien commutateur '$NomSwitch' (relié à '$($old.NetAdapterInterfaceDescription)') : la carte retrouve sa connexion normale."
-    Info "La connexion du PC va se couper quelques secondes..."
-    Remove-VMSwitch -Name $NomSwitch -Force
-    Ok "Ancien commutateur '$NomSwitch' retiré"
-    $fin = (Get-Date).AddSeconds(90)
-    while ((Get-Date) -lt $fin -and (Cartes-Internet).Count -eq 0) { Start-Sleep -Seconds 5 }
-    if ((Cartes-Internet).Count -gt 0) { Ok "Le PC a Internet par : $((Cartes-Internet | ForEach-Object { $_.Name }) -join ', ')" }
-    else { Info "Le PC n'a pas encore retrouvé Internet après 90 s (c'est noté)." }
-    Lister-Cartes
+# Retire les commutateurs externes créés par les anciennes versions, sauf s'ils servent à une autre VM.
+function Retirer-Anciens-Commutateurs {
+    $anciens = Anciens-Commutateurs
+    if ($anciens.Count -eq 0) { Info "Aucun ancien commutateur ($($AnciensCommutateurs -join ', ')) : rien à retirer"; return }
+    foreach ($old in $anciens) {
+        $autres = @(Get-VMNetworkAdapter -All | Where-Object { -not $_.IsManagementOs -and $_.SwitchName -eq $old.Name -and $_.VMName -ne $NomVM })
+        if ($autres.Count -gt 0) { Info "'$($old.Name)' sert encore à : $(($autres | ForEach-Object { $_.VMName }) -join ', ') : on le garde"; continue }
+        Info "Retrait de '$($old.Name)' (relié à '$($old.NetAdapterInterfaceDescription)') : la connexion peut se couper quelques secondes..."
+        Remove-VMSwitch -Name $old.Name -Force
+        Ok "Commutateur '$($old.Name)' retiré"
+    }
+    Start-Sleep -Seconds 5
 }
 
 # Cherche l'IP de la VM par son adresse MAC dans la table ARP (marche même si Hyper-V n'affiche pas l'IP).
@@ -237,9 +321,9 @@ function IP-Par-ARP {
     @(Get-NetNeighbor -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.LinkLayerAddress -eq $mac -and $_.State -ne 'Unreachable' } | ForEach-Object { $_.IPAddress })
 }
 
-function Attendre-HomeAssistant {
-    Etape "Attente du démarrage de Home Assistant (jusqu'à 25 min la première fois)"
-    $fin = (Get-Date).AddMinutes(25)
+function Attendre-HomeAssistant($minutes = 25) {
+    Etape "Attente de Home Assistant (jusqu'à $minutes min)"
+    $fin = (Get-Date).AddMinutes($minutes)
     while ((Get-Date) -lt $fin) {
         $vm  = Get-VM -Name $NomVM
         $ips = @((Get-VMNetworkAdapter -VMName $NomVM).IPAddresses | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' })
@@ -270,7 +354,7 @@ function Attendre-HomeAssistant {
         Start-Sleep -Seconds 20
     }
     Lister-Cartes
-    Write-Host "  !!  Pas de réponse après 25 min. Lance 4_diagnostic_home_assistant.bat puis dis-le à Claude (il lira outils\installation_ha.log et outils\diagnostic_ha.log)." -ForegroundColor Red
+    Write-Host "  !!  Pas de réponse après $minutes min. Lance 4_diagnostic_home_assistant.bat puis dis-le à Claude (il lira outils\installation_ha.log et outils\diagnostic_ha.log)." -ForegroundColor Red
     return $null
 }
 
@@ -278,14 +362,28 @@ try {
     if ($ReseauSeulement) {
         Import-Module Hyper-V
         if (-not (Get-VM -Name $NomVM -ErrorAction SilentlyContinue)) { return }
-        if (-not (Reseau-A-Changer)) { return }          # rien à faire : aucune trace, aucun changement
+        Entretenir-Reseau
+        return
+    }
+    if ($Reseau) {
         Demarrer-Journal
-        Etape "Changement de réseau détecté ($(Get-Date))"
-        $sw = Preparer-Reseau-Auto
-        Brancher-VM $sw
-        Retirer-Ancien-Commutateur $sw
-        $na = Get-VMNetworkAdapter -VMName $NomVM | Select-Object -First 1
-        Ok "VM sur '$($na.SwitchName)' / état $((Get-VM -Name $NomVM).State)"
+        Import-Module Hyper-V
+        if (-not (Get-VM -Name $NomVM -ErrorAction SilentlyContinue)) { throw "La VM '$NomVM' n'existe pas sur ce PC. Rien n'a été modifié." }
+        if (Valorant-Ouvert) { Info "Valorant est ouvert : bilan seulement, rien n'est modifié." }
+        else {
+            Reparer-Reseau | Out-Null
+            if ((Get-VM -Name $NomVM).State -ne 'Running') { Start-VM -Name $NomVM; Ok "VM démarrée" }
+            $url = Attendre-HomeAssistant 5
+            if (-not $url) {
+                Info "Redémarrage propre de la VM pour qu'elle redemande une adresse..."
+                Stop-VM -Name $NomVM -Force
+                Start-VM -Name $NomVM
+                $url = Attendre-HomeAssistant 8
+            }
+            $cible = Chercher-Cible
+            if ($cible) { Poser-Redirection $cible }
+        }
+        Bilan
         return
     }
     Demarrer-Journal
@@ -313,12 +411,11 @@ try {
             Set-VM -Name $NomVM -AutomaticStartAction Start -AutomaticStartDelay 30 -AutomaticStopAction ShutDown
             Ok "Démarrage automatique avec Windows réactivé"
         } else { Ok "Démarrage automatique avec Windows : actif (délai $($vm.AutomaticStartDelay) s)" }
-        $sw = Preparer-Reseau-Auto
-        Brancher-VM $sw
-        Retirer-Ancien-Commutateur $sw
-        Installer-Tache-Reseau
+        $sw = Reparer-Reseau
         if ($vm.State -ne 'Running') { Start-VM -Name $NomVM; Ok "VM démarrée" }
         $url = Attendre-HomeAssistant
+        $cible = Chercher-Cible
+        if ($cible) { Poser-Redirection $cible }
         if ($url) { Write-Host "`nTERMINÉ. Ouvre $url dans ton navigateur (adresse aussi dans outils\home_assistant_adresse.txt)." -ForegroundColor Green }
         return
     }
@@ -357,8 +454,7 @@ try {
     Resize-VHD -Path $vhdx.FullName -SizeBytes 32GB -ErrorAction SilentlyContinue
     Ok "Disque agrandi à 32 Go (espace utilisé seulement si nécessaire)"
 
-    $sw = Preparer-Reseau-Auto
-    Retirer-Ancien-Commutateur $sw
+    $sw = Reparer-Reseau
 
     Etape "Création de la VM '$NomVM'"
     New-VM -Name $NomVM -Generation 2 -MemoryStartupBytes 2GB -VHDPath $vhdx.FullName -SwitchName $sw.Name -Path $Dossier | Out-Null
@@ -372,6 +468,8 @@ try {
     Start-VM -Name $NomVM
     Ok "VM démarrée"
     $url = Attendre-HomeAssistant
+    $cible = Chercher-Cible
+    if ($cible) { Poser-Redirection $cible }
     if ($url) {
         Write-Host "`nTERMINÉ. Ouvre $url dans ton navigateur (adresse aussi dans outils\home_assistant_adresse.txt)." -ForegroundColor Green
     }
@@ -380,7 +478,7 @@ catch {
     if (-not $script:Transcription) { Demarrer-Journal }
     Write-Host "`n  !!  ERREUR : $_" -ForegroundColor Red
     Write-Host "      Ligne $($_.InvocationInfo.ScriptLineNumber) : $($_.InvocationInfo.Line.Trim())"
-    Write-Host "      Envoie outils\installation_ha.log à Claude." -ForegroundColor Red
+    Write-Host "      Envoie outils\$(Split-Path $Journal -Leaf) à Claude." -ForegroundColor Red
 }
 finally {
     if ($script:Transcription) { Stop-Transcript | Out-Null }

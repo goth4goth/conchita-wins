@@ -50,12 +50,12 @@ Ton PC a **Hyper-V** (inclus dans Windows) : pas besoin de VirtualBox.
    - il télécharge l'image officielle de Home Assistant OS (environ 400 Mo) ;
    - il crée la machine virtuelle « Home Assistant » (2 Go, 2 processeurs) ;
    - il la règle pour **démarrer automatiquement avec Windows** ;
-   - il choisit le réseau tout seul : si un **câble Ethernet** est branché (et que ton PC a aussi le Wi-Fi), le câble est réservé à Home Assistant (plus rapide, joignable depuis ton téléphone) ; sinon il utilise le **Default Switch** d'Hyper-V. Dans les deux cas, ta connexion Wi-Fi n'est pas touchée.
-   - une tâche refait ce choix au démarrage de Windows puis toutes les 2 minutes : câble débranché, Home Assistant repasse tout seul par le Wi-Fi du PC (et revient sur le câble quand tu le rebranches).
+   - Home Assistant passe par le **Default Switch** d'Hyper-V : il utilise la connexion Internet du PC (câble ou Wi-Fi) sans se réserver aucune carte. **Ton câble Ethernet reste au PC**, pour les jeux par exemple.
+   - une tâche suit l'adresse de Home Assistant au démarrage de Windows puis toutes les 5 minutes. Elle ne touche jamais aux cartes du PC.
 3. Il attend que Home Assistant réponde, puis affiche son adresse, en général `http://homeassistant.local` (sans `:8123` depuis Home Assistant 2026.8) (elle est aussi enregistrée dans `outils\home_assistant_adresse.txt`).
 4. Ouvre cette adresse, puis crée ton compte Home Assistant : pays Belgique, langue français. **Le mot de passe, c'est toi qui le choisis et le tapes.**
 
-> Sans câble, Home Assistant n'est joignable que **depuis ce PC** (pas depuis ton téléphone). Les annonces sur les Echo fonctionnent quand même, elles passent par Internet.
+> **Depuis ton téléphone** (Wi-Fi de la maison) : `http://<adresse du PC>:8123`. L'adresse exacte est affichée par **`6_ethernet_et_home_assistant.bat`**, qui répare aussi le réseau et fait le bilan (Ethernet, Home Assistant, plantages de la carte). `http://homeassistant.local` ne marche plus depuis le téléphone.
 > **Ensuite, tout est automatique** : à chaque démarrage du PC, Windows relance Home Assistant tout seul, en arrière-plan, même sans ouvrir de session. Tu n'as rien à relancer à la main.
 > Tu peux relancer le script quand tu veux : si la machine existe déjà, rien n'est recréé ; il vérifie le réseau et le démarrage automatique, répare si besoin, puis attend Home Assistant.
 > Pas de réponse après 25 min ? Lance **`4_diagnostic_home_assistant.bat`** (il ne modifie rien) : `outils\installation_ha.log` et `outils\diagnostic_ha.log` contiennent alors tout ce qu'il faut.
