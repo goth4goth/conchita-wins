@@ -1,5 +1,5 @@
 # =====================================================================
-#  CONCHITA WINS - package Home Assistant  (version 1.10.0)
+#  CONCHITA WINS - package Home Assistant  (version 1.11.0)
 #
 #  Lit les événements de l'intégration Dreame Vacuum (Tasshack) et
 #  fait des annonces sur les Echo via Alexa Media Player.
@@ -140,6 +140,11 @@ script:
         mk_toasty: "Toasty!"
         mk_excellent: "Excellent!"
         mk_combo: "Twenty hit combo!"
+        mk_crumb_kombo: "Crumb combo! Twelve hits!"
+        mk_sock_alert: "Sock alert! Proceed with caution!"
+        mk_dust_bunny: "Dust bunny defeated! Next challenger!"
+        mk_cable_fight: "Cable fight! Round two!"
+        mk_dust_destruction: "Dust destruction! Total domination!"
         mk_get_over_here: "Get over here... dust bunny!"
         mk_brutality: "Brutality!"
         mk_outstanding: "Outstanding!"
@@ -187,6 +192,11 @@ script:
         livi_tres_touchant: "Très touchant."
         foot_coup_envoi: "Coup d'envoi ! Conchita s'élance sur le terrain, et le public est en délire !"
         foot_canape: "Quelle accélération sous le canapé ! Elle dribble le pied de table, elle est intenable !"
+        foot_penalty: "Penalty ! Une chaussette a fait faute dans la surface de réparation !"
+        foot_remplacement: "Changement chez Conchita : la brosse sort, la serpillière entre !"
+        foot_ambiance: "Le public se lève, le chat est debout sur le canapé, quelle ambiance !"
+        foot_poteau: "Oh, le poteau ! Enfin, le pied de chaise… Elle repart quand même !"
+        foot_prolongation: "Et on part en prolongations ! Il reste des miettes sous la table !"
         foot_hors_jeu: "Attention, une chaussette en position de hors-jeu ! Mais l'arbitre laisse jouer !"
         foot_var: "On attend la VAR... C'est confirmé : c'était bien une miette !"
         foot_carton: "Carton jaune pour le chat, qui a encore semé ses poils partout !"
@@ -195,6 +205,11 @@ script:
         foot_goal: "But ! But ! Buuut ! La poussière est au fond des filets !"
         avion_decollage: "Mesdames et messieurs, ici votre commandant de bord. Veuillez attacher vos ceintures : décollage imminent."
         avion_turbulences: "Nous traversons une zone de turbulences au-dessus du salon. Merci de rester assis."
+        avion_ceinture: "Mesdames et messieurs, veuillez attacher vos chaussons, nous traversons une zone de poussière."
+        avion_duty_free: "Notre boutique hors taxes vous propose des miettes détaxées. Aucune réclamation acceptée."
+        avion_hublot: "Sur votre gauche, vous pouvez admirer le célèbre massif du canapé."
+        avion_retard: "Nous accusons un léger retard : une chaussette bloquait la piste."
+        avion_masque: "En cas de dépressurisation, un aspirateur tombera automatiquement devant vous."
         avion_altitude: "Nous avons atteint notre altitude de croisière : deux centimètres au-dessus du tapis."
         avion_service: "Le personnel de bord va maintenant passer parmi vous... pour ramasser les miettes."
         avion_atterrissage: "Nous venons d'atterrir à la base. Merci d'avoir choisi Conchita Airlines."
@@ -203,12 +218,22 @@ script:
         nasa_decollage: "Compte à rebours. Trois... deux... un... décollage ! Conchita a quitté la base !"
         nasa_probleme: "Houston, on a un problème : une chaussette sur la trajectoire."
         nasa_orbite: "Conchita est en orbite autour de la table basse. Tous les systèmes sont nominaux."
+        nasa_vie: "Houston, contact établi avec une forme de vie. C'est un vieux bonbon."
+        nasa_gravite: "Gravité zéro détectée sous le lit. Les moutons de poussière flottent."
+        nasa_meteorites: "Pluie de météorites sur le tapis ! Ah non, ce sont des croquettes."
+        nasa_carburant: "Niveau de carburant : batterie pleine. Moral au maximum."
+        nasa_aucune_chance: "Contrôle de mission, la poussière n'a aucune chance. Je répète : aucune chance."
         nasa_petit_pas: "C'est un petit pas pour un robot... mais un grand pas pour la propreté."
         nasa_retour: "Retour sur Terre réussi. La capsule Conchita est à la base."
         nasa_parfait: "Mission accomplie à cent pour cent. Houston, félicitations à tout l'équipage !"
         nasa_largage: "Largage du réservoir de poussière... Séparation confirmée !"
         doc_habitat: "Observez la Conchita, dans son habitat naturel. Elle quitte son nid... pour partir en chasse."
         doc_chasse: "Patiente, silencieuse, la Conchita traque la poussière... jusque sous le canapé."
+        doc_migration: "Chaque jour, la grande migration des miettes traverse la cuisine. Mais aujourd'hui, une prédatrice les attend."
+        doc_camouflage: "Le mouton de poussière, maître du camouflage, croit pouvoir se cacher derrière la porte. Il se trompe."
+        doc_parade: "Observez cette étrange parade : Conchita tourne trois fois sur elle-même. Personne ne sait pourquoi."
+        doc_territoire: "Conchita marque son territoire. Ici, plus rien ne traîne."
+        doc_chat: "Dans la savane du salon, le chat observe la bête. Il choisit sagement de ne pas intervenir."
         doc_proie: "Une miette isolée. La Conchita s'approche lentement... et l'avale d'un seul coup."
         doc_rival: "Le chat observe la scène. Entre ces deux espèces, la méfiance est ancestrale."
         doc_nid: "Rassasiée, la Conchita regagne son nid pour se reposer."
@@ -216,6 +241,11 @@ script:
         doc_digestion: "Un moment rare : la Conchita régurgite son repas... dans la base."
         agent_mission: "Votre mission, si vous l'acceptez : nettoyer la maison. Ce message s'autodétruira dans cinq secondes."
         agent_infiltration: "Infiltration sous le lit réussie. Aucun témoin."
+        agent_laser: "Rayons laser évités. Enfin, ce sont des pieds de chaise, mais je reste prudente."
+        agent_autodestruction: "Ce message s'autodétruira dans cinq secondes. Comme la poussière."
+        agent_gadget: "Activation du gadget secret : la brosse latérale. Personne ne m'arrêtera."
+        agent_taupe: "Il y a une taupe dans la maison. Et elle laisse des miettes partout."
+        agent_nom_de_code: "Nom de code : Serpillière d'or. Mission : faire briller."
         agent_cible: "Cible repérée : une miette, à deux heures. Neutralisation en cours."
         agent_couverture: "Restez discrets. Pour tout le monde, je ne suis qu'un simple aspirateur."
         agent_extraction: "Mission terminée. Retour à la base pour l'extraction."
@@ -223,6 +253,11 @@ script:
         agent_preuves: "Destruction des preuves... terminée."
         gps_itineraire: "Calcul de l'itinéraire. Destination : toute la maison."
         gps_recalcul: "Recalcul de l'itinéraire. Faites demi-tour dès que possible."
+        gps_pas_comme_ca: "Tournez à gauche. Non, pas comme ça. Bon, je recalcule."
+        gps_radar: "Attention, radar à chaussettes dans cinquante centimètres."
+        gps_rond_point: "Au rond-point du tapis, prenez la troisième sortie. Ou tournez en rond, c'est votre choix."
+        gps_encore_cuisine: "Vous êtes arrivée à destination. Ah non, c'est encore la cuisine."
+        gps_sous_le_lit: "Vous entrez dans une zone non cartographiée : sous le lit. Bonne chance."
         gps_table: "Dans cinquante centimètres, tournez à gauche... sous la table."
         gps_bouchon: "Ralentissement signalé : une chaussette bloque la voie."
         gps_arrivee: "Vous êtes arrivée à destination : la base."
@@ -230,6 +265,11 @@ script:
         gps_peage: "Péage. Veuillez déposer votre poussière."
         quiz_bienvenue: "Bonsoir et bienvenue ! Ce soir, notre candidate Conchita va tenter de gagner... une maison propre !"
         quiz_question: "Question à un million : où est passée la poussière ?"
+        quiz_cent_mille: "Pour cent mille points : combien de miettes sous le canapé ? Réponse : beaucoup trop."
+        quiz_public: "Vous demandez l'avis du public ? Le chat a voté : il s'en fiche."
+        quiz_buzzer: "Mauvaise réponse ! La chaussette ne va pas dans le bac à poussière !"
+        quiz_suspense: "La réponse dans un instant, après une petite pub pour le balai. Non, je plaisante."
+        quiz_championne: "Et notre championne enchaîne une dixième victoire contre la poussière !"
         quiz_joker: "Conchita utilise son joker : l'appel à un ami... le balai !"
         quiz_dernier_mot: "Est-ce... votre dernier mot ? Suspense..."
         quiz_bonne_reponse: "Bonne réponse ! Conchita repart avec une maison toute propre !"
@@ -237,6 +277,47 @@ script:
         quiz_cadeau: "Et pour vous remercier... un sac de poussière en cadeau !"
       # durée (s, arrondie au-dessus) de chaque son, l'annonce attend la fin des sons avant la suivante (1.8.1, testé)
       durees_sons:
+        # 1.11.0 : sons fun en plus
+        mk_crumb_kombo: 7
+        mk_sock_alert: 7
+        mk_dust_bunny: 7
+        mk_cable_fight: 6
+        mk_dust_destruction: 7
+        foot_penalty: 7
+        foot_remplacement: 7
+        foot_ambiance: 7
+        foot_poteau: 9
+        foot_prolongation: 7
+        avion_ceinture: 7
+        avion_duty_free: 8
+        avion_hublot: 6
+        avion_retard: 6
+        avion_masque: 7
+        nasa_vie: 7
+        nasa_gravite: 7
+        nasa_meteorites: 7
+        nasa_carburant: 7
+        nasa_aucune_chance: 8
+        doc_migration: 9
+        doc_camouflage: 9
+        doc_parade: 9
+        doc_territoire: 7
+        doc_chat: 8
+        agent_laser: 8
+        agent_autodestruction: 7
+        agent_gadget: 8
+        agent_taupe: 6
+        agent_nom_de_code: 7
+        gps_pas_comme_ca: 7
+        gps_radar: 5
+        gps_rond_point: 7
+        gps_encore_cuisine: 6
+        gps_sous_le_lit: 6
+        quiz_cent_mille: 8
+        quiz_public: 8
+        quiz_buzzer: 7
+        quiz_suspense: 9
+        quiz_championne: 6
         agent_cible: 8
         agent_couverture: 7
         agent_extraction: 6
@@ -488,7 +569,7 @@ script:
           vidage: ["fatality"]
         mortal_kombat:
           depart: ["round_fight", "mk_versus", "mk_final_round"]
-          pendant: ["mk_toasty", "mk_excellent", "mk_combo", "mk_get_over_here", "mk_brutality", "mk_outstanding", "mk_finish_it"]
+          pendant: ["mk_toasty", "mk_excellent", "mk_combo", "mk_get_over_here", "mk_brutality", "mk_outstanding", "mk_finish_it", "mk_crumb_kombo", "mk_sock_alert", "mk_dust_bunny", "mk_cable_fight", "mk_dust_destruction"]
           fin: ["conchita_wins"]
           fin_parfaite: ["flawless_victory", "mk_supreme_victory"]
           vidage: ["fatality"]
@@ -512,43 +593,43 @@ script:
           vidage: ["livi_tres_touchant"]
         foot:
           depart: ["foot_coup_envoi"]
-          pendant: ["foot_canape", "foot_hors_jeu", "foot_var", "foot_carton"]
+          pendant: ["foot_canape", "foot_hors_jeu", "foot_var", "foot_carton", "foot_penalty", "foot_remplacement", "foot_ambiance", "foot_poteau", "foot_prolongation"]
           fin: ["foot_fin"]
           fin_parfaite: ["foot_parfait"]
           vidage: ["foot_goal"]
         avion:
           depart: ["avion_decollage"]
-          pendant: ["avion_turbulences", "avion_altitude", "avion_service"]
+          pendant: ["avion_turbulences", "avion_altitude", "avion_service", "avion_ceinture", "avion_duty_free", "avion_hublot", "avion_retard", "avion_masque"]
           fin: ["avion_atterrissage"]
           fin_parfaite: ["avion_parfait"]
           vidage: ["avion_bagages"]
         nasa:
           depart: ["nasa_decollage"]
-          pendant: ["nasa_probleme", "nasa_orbite", "nasa_petit_pas"]
+          pendant: ["nasa_probleme", "nasa_orbite", "nasa_petit_pas", "nasa_vie", "nasa_gravite", "nasa_meteorites", "nasa_carburant", "nasa_aucune_chance"]
           fin: ["nasa_retour"]
           fin_parfaite: ["nasa_parfait"]
           vidage: ["nasa_largage"]
         documentaire:
           depart: ["doc_habitat"]
-          pendant: ["doc_chasse", "doc_proie", "doc_rival"]
+          pendant: ["doc_chasse", "doc_proie", "doc_rival", "doc_migration", "doc_camouflage", "doc_parade", "doc_territoire", "doc_chat"]
           fin: ["doc_nid"]
           fin_parfaite: ["doc_merveille"]
           vidage: ["doc_digestion"]
         agent_secret:
           depart: ["agent_mission"]
-          pendant: ["agent_infiltration", "agent_cible", "agent_couverture"]
+          pendant: ["agent_infiltration", "agent_cible", "agent_couverture", "agent_laser", "agent_autodestruction", "agent_gadget", "agent_taupe", "agent_nom_de_code"]
           fin: ["agent_extraction"]
           fin_parfaite: ["agent_parfait"]
           vidage: ["agent_preuves"]
         gps:
           depart: ["gps_itineraire"]
-          pendant: ["gps_recalcul", "gps_table", "gps_bouchon"]
+          pendant: ["gps_recalcul", "gps_table", "gps_bouchon", "gps_pas_comme_ca", "gps_radar", "gps_rond_point", "gps_encore_cuisine", "gps_sous_le_lit"]
           fin: ["gps_arrivee"]
           fin_parfaite: ["gps_parfait"]
           vidage: ["gps_peage"]
         quiz:
           depart: ["quiz_bienvenue"]
-          pendant: ["quiz_question", "quiz_joker", "quiz_dernier_mot"]
+          pendant: ["quiz_question", "quiz_joker", "quiz_dernier_mot", "quiz_cent_mille", "quiz_public", "quiz_buzzer", "quiz_suspense", "quiz_championne"]
           fin: ["quiz_bonne_reponse"]
           fin_parfaite: ["quiz_jackpot"]
           vidage: ["quiz_cadeau"]
@@ -827,7 +908,7 @@ script:
           logger: conchita.trace
           level: warning
           message: >-
-            DIAGNOSTIC v1.10.0 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
+            DIAGNOSTIC v1.11.0 | HA={{ state_attr('update.home_assistant_core_update', 'installed_version') or 'inconnu' }}
             | url_sons='{{ states('input_text.conchita_url_sons') }}' | sons={{ states('input_boolean.conchita_sons') }}
             | silence_nuit={{ states('input_boolean.conchita_silence_nuit') }} {{ states('input_datetime.conchita_silence_debut') }}->{{ states('input_datetime.conchita_silence_fin') }}
             | bilan={{ states('input_boolean.conchita_annoncer_bilan') }} | mouchard={{ states('input_boolean.conchita_mouchard') }}

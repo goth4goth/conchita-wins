@@ -136,7 +136,21 @@ verif("1.7.0 : chaque nouveau thème a les 5 moments remplis", [t for t in NOUVE
 verif("1.7.0 : au moins 3 phrases pendant le ménage par thème", [t for t in NOUVEAUX if len(banque[t]["pendant"]) < 3], [])
 verif("1.7.0 : thème des sons cohérent avec sons.yaml", [i for t in NOUVEAUX for l in banque[t].values() for i in l if next(x for x in SONS_YAML["sons"] if x["id"] == i).get("theme") != t], [])
 verif("1.7.1 : livi inchangé + nouveaux extraits au tirage pendant", banque["livi"], {"depart": ["livi_bonsoir"], "pendant": ["livi_franchement", "livi_pa_pa_pa", "livi_partage_passion", "livi_compte", "livi_ancienne_strat", "livi_blagounette", "livi_au_naturel", "livi_presque_excellent", "livi_power_ranking", "livi_chanteur", "livi_casse_gueule"], "fin": ["livi_merci"], "fin_parfaite": ["livi_merci_beaucoup"], "vidage": ["livi_tres_touchant"]})
-verif("1.7.0 : mortal kombat inchangé", banque["mortal_kombat"]["pendant"], ["mk_toasty", "mk_excellent", "mk_combo", "mk_get_over_here", "mk_brutality", "mk_outstanding", "mk_finish_it"])
+verif("1.7.0 : mortal kombat inchangé (sons d'origine gardés, en tête)", banque["mortal_kombat"]["pendant"][:7], ["mk_toasty", "mk_excellent", "mk_combo", "mk_get_over_here", "mk_brutality", "mk_outstanding", "mk_finish_it"])
+# ---------------- Sons fun en plus (1.11.0) ----------------
+_FUN = {"mortal_kombat": ["mk_crumb_kombo", "mk_sock_alert", "mk_dust_bunny", "mk_cable_fight", "mk_dust_destruction"],
+        "foot": ["foot_penalty", "foot_remplacement", "foot_ambiance", "foot_poteau", "foot_prolongation"],
+        "avion": ["avion_ceinture", "avion_duty_free", "avion_hublot", "avion_retard", "avion_masque"],
+        "nasa": ["nasa_vie", "nasa_gravite", "nasa_meteorites", "nasa_carburant", "nasa_aucune_chance"],
+        "documentaire": ["doc_migration", "doc_camouflage", "doc_parade", "doc_territoire", "doc_chat"],
+        "agent_secret": ["agent_laser", "agent_autodestruction", "agent_gadget", "agent_taupe", "agent_nom_de_code"],
+        "gps": ["gps_pas_comme_ca", "gps_radar", "gps_rond_point", "gps_encore_cuisine", "gps_sous_le_lit"],
+        "quiz": ["quiz_cent_mille", "quiz_public", "quiz_buzzer", "quiz_suspense", "quiz_championne"]}
+verif("1.11.0 : 5 sons fun en plus par thème, à la fin des phrases pendant", [t for t, l in _FUN.items() if banque[t]["pendant"][-5:] != l], [])
+verif("1.11.0 : sons fun publiés (MP3 présents)", [i for l in _FUN.values() for i in l if not (Path(__file__).parent.parent / "docs/sons" / f"{i}.mp3").exists()], [])
+verif("1.11.0 : thème des sons fun cohérent avec sons.yaml", [i for t, l in _FUN.items() for i in l if next(x for x in SONS_YAML["sons"] if x["id"] == i).get("theme") != t], [])
+verif("1.11.0 : Livi, classique et thèmes en pause non touchés", [i for l in _FUN.values() for i in l if i in str(banque["livi"]) + str(banque["classique"]) + str(banque["creole"]) + str(banque["baraki"])], [])
+verif("1.11.0 : au plus 12 phrases pendant par thème (mémoire anti-répétition)", [t for t, b in banque.items() if len(b["pendant"]) > 12], [])
 
 def th(etats_sup, ctx):
     et = dict(base_etats, **etats_sup)

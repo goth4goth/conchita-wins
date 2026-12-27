@@ -950,3 +950,350 @@ sons:
     hauteur: "+0Hz"
     theme: quiz
     quand: "Vidage du bac (thème Quiz télé)"
+
+  # ---- 1.11.0 : sons fun en plus (demande du 27/12/2026), pendant le ménage et au hasard aux événements ----
+
+  - id: mk_crumb_kombo
+    texte: "Crumb combo! Twelve hits!"
+    effet: annonceur
+    theme: mortal_kombat
+    quand: "Pendant le ménage (thème Mortal Kombat)"
+
+  - id: mk_sock_alert
+    texte: "Sock alert! Proceed with caution!"
+    effet: annonceur
+    theme: mortal_kombat
+    quand: "Pendant le ménage (thème Mortal Kombat)"
+
+  - id: mk_dust_bunny
+    texte: "Dust bunny defeated! Next challenger!"
+    effet: annonceur
+    theme: mortal_kombat
+    quand: "Pendant le ménage (thème Mortal Kombat)"
+
+  - id: mk_cable_fight
+    texte: "Cable fight! Round two!"
+    effet: annonceur
+    theme: mortal_kombat
+    quand: "Pendant le ménage (thème Mortal Kombat)"
+
+  - id: mk_dust_destruction
+    texte: "Dust destruction! Total domination!"
+    effet: annonceur
+    theme: mortal_kombat
+    quand: "Pendant le ménage (thème Mortal Kombat)"
+
+  - id: foot_penalty
+    texte: "Penalty ! Une chaussette a fait faute dans la surface de réparation !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+12%"
+    hauteur: "+0Hz"
+    theme: foot
+    quand: "Pendant le ménage (thème Commentateur de foot)"
+
+  - id: foot_remplacement
+    texte: "Changement chez Conchita : la brosse sort, la serpillière entre !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+2%"
+    hauteur: "+0Hz"
+    theme: foot
+    quand: "Pendant le ménage (thème Commentateur de foot)"
+
+  - id: foot_ambiance
+    texte: "Le public se lève, le chat est debout sur le canapé, quelle ambiance !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+2%"
+    hauteur: "+0Hz"
+    theme: foot
+    quand: "Pendant le ménage (thème Commentateur de foot)"
+
+  - id: foot_poteau
+    texte: "Oh, le poteau ! Enfin, le pied de chaise… Elle repart quand même !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+12%"
+    hauteur: "+0Hz"
+    theme: foot
+    quand: "Pendant le ménage (thème Commentateur de foot)"
+
+  - id: foot_prolongation
+    texte: "Et on part en prolongations ! Il reste des miettes sous la table !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+2%"
+    hauteur: "+0Hz"
+    theme: foot
+    quand: "Pendant le ménage (thème Commentateur de foot)"
+
+  - id: avion_ceinture
+    texte: "Mesdames et messieurs, veuillez attacher vos chaussons, nous traversons une zone de poussière."
+    voix: "fr-FR-HenriNeural"
+    effet: radio
+    vitesse: "-5%"
+    hauteur: "-2Hz"
+    theme: avion
+    quand: "Pendant le ménage (thème Commandant de bord)"
+
+  - id: avion_duty_free
+    texte: "Notre boutique hors taxes vous propose des miettes détaxées. Aucune réclamation acceptée."
+    voix: "fr-FR-HenriNeural"
+    effet: radio
+    vitesse: "-5%"
+    hauteur: "-2Hz"
+    theme: avion
+    quand: "Pendant le ménage (thème Commandant de bord)"
+
+  - id: avion_hublot
+    texte: "Sur votre gauche, vous pouvez admirer le célèbre massif du canapé."
+    voix: "fr-FR-HenriNeural"
+    effet: radio
+    vitesse: "-5%"
+    hauteur: "-2Hz"
+    theme: avion
+    quand: "Pendant le ménage (thème Commandant de bord)"
+
+  - id: avion_retard
+    texte: "Nous accusons un léger retard : une chaussette bloquait la piste."
+    voix: "fr-FR-HenriNeural"
+    effet: radio
+    vitesse: "-5%"
+    hauteur: "-2Hz"
+    theme: avion
+    quand: "Pendant le ménage (thème Commandant de bord)"
+
+  - id: avion_masque
+    texte: "En cas de dépressurisation, un aspirateur tombera automatiquement devant vous."
+    voix: "fr-FR-HenriNeural"
+    effet: radio
+    vitesse: "-5%"
+    hauteur: "-2Hz"
+    theme: avion
+    quand: "Pendant le ménage (thème Commandant de bord)"
+
+  - id: nasa_vie
+    texte: "Houston, contact établi avec une forme de vie. C'est un vieux bonbon."
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: radio
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: nasa
+    quand: "Pendant le ménage (thème Mission spatiale)"
+
+  - id: nasa_gravite
+    texte: "Gravité zéro détectée sous le lit. Les moutons de poussière flottent."
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: radio
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: nasa
+    quand: "Pendant le ménage (thème Mission spatiale)"
+
+  - id: nasa_meteorites
+    texte: "Pluie de météorites sur le tapis ! Ah non, ce sont des croquettes."
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: radio
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: nasa
+    quand: "Pendant le ménage (thème Mission spatiale)"
+
+  - id: nasa_carburant
+    texte: "Niveau de carburant : batterie pleine. Moral au maximum."
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: radio
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: nasa
+    quand: "Pendant le ménage (thème Mission spatiale)"
+
+  - id: nasa_aucune_chance
+    texte: "Contrôle de mission, la poussière n'a aucune chance. Je répète : aucune chance."
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: radio
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: nasa
+    quand: "Pendant le ménage (thème Mission spatiale)"
+
+  - id: doc_migration
+    texte: "Chaque jour, la grande migration des miettes traverse la cuisine. Mais aujourd'hui, une prédatrice les attend."
+    voix: "fr-FR-HenriNeural"
+    effet: aucun
+    vitesse: "-12%"
+    hauteur: "-4Hz"
+    theme: documentaire
+    quand: "Pendant le ménage (thème Documentaire animalier)"
+
+  - id: doc_camouflage
+    texte: "Le mouton de poussière, maître du camouflage, croit pouvoir se cacher derrière la porte. Il se trompe."
+    voix: "fr-FR-HenriNeural"
+    effet: aucun
+    vitesse: "-12%"
+    hauteur: "-4Hz"
+    theme: documentaire
+    quand: "Pendant le ménage (thème Documentaire animalier)"
+
+  - id: doc_parade
+    texte: "Observez cette étrange parade : Conchita tourne trois fois sur elle-même. Personne ne sait pourquoi."
+    voix: "fr-FR-HenriNeural"
+    effet: aucun
+    vitesse: "-12%"
+    hauteur: "-4Hz"
+    theme: documentaire
+    quand: "Pendant le ménage (thème Documentaire animalier)"
+
+  - id: doc_territoire
+    texte: "Conchita marque son territoire. Ici, plus rien ne traîne."
+    voix: "fr-FR-HenriNeural"
+    effet: aucun
+    vitesse: "-12%"
+    hauteur: "-4Hz"
+    theme: documentaire
+    quand: "Pendant le ménage (thème Documentaire animalier)"
+
+  - id: doc_chat
+    texte: "Dans la savane du salon, le chat observe la bête. Il choisit sagement de ne pas intervenir."
+    voix: "fr-FR-HenriNeural"
+    effet: aucun
+    vitesse: "-12%"
+    hauteur: "-4Hz"
+    theme: documentaire
+    quand: "Pendant le ménage (thème Documentaire animalier)"
+
+  - id: agent_laser
+    texte: "Rayons laser évités. Enfin, ce sont des pieds de chaise, mais je reste prudente."
+    voix: "fr-FR-VivienneMultilingualNeural"
+    effet: radio
+    vitesse: "-8%"
+    hauteur: "-2Hz"
+    theme: agent_secret
+    quand: "Pendant le ménage (thème Agent secret)"
+
+  - id: agent_autodestruction
+    texte: "Ce message s'autodétruira dans cinq secondes. Comme la poussière."
+    voix: "fr-FR-VivienneMultilingualNeural"
+    effet: radio
+    vitesse: "-8%"
+    hauteur: "-2Hz"
+    theme: agent_secret
+    quand: "Pendant le ménage (thème Agent secret)"
+
+  - id: agent_gadget
+    texte: "Activation du gadget secret : la brosse latérale. Personne ne m'arrêtera."
+    voix: "fr-FR-VivienneMultilingualNeural"
+    effet: radio
+    vitesse: "-8%"
+    hauteur: "-2Hz"
+    theme: agent_secret
+    quand: "Pendant le ménage (thème Agent secret)"
+
+  - id: agent_taupe
+    texte: "Il y a une taupe dans la maison. Et elle laisse des miettes partout."
+    voix: "fr-FR-VivienneMultilingualNeural"
+    effet: radio
+    vitesse: "-8%"
+    hauteur: "-2Hz"
+    theme: agent_secret
+    quand: "Pendant le ménage (thème Agent secret)"
+
+  - id: agent_nom_de_code
+    texte: "Nom de code : Serpillière d'or. Mission : faire briller."
+    voix: "fr-FR-VivienneMultilingualNeural"
+    effet: radio
+    vitesse: "-8%"
+    hauteur: "-2Hz"
+    theme: agent_secret
+    quand: "Pendant le ménage (thème Agent secret)"
+
+  - id: gps_pas_comme_ca
+    texte: "Tournez à gauche. Non, pas comme ça. Bon, je recalcule."
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: gps
+    quand: "Pendant le ménage (thème GPS perdu)"
+
+  - id: gps_radar
+    texte: "Attention, radar à chaussettes dans cinquante centimètres."
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: gps
+    quand: "Pendant le ménage (thème GPS perdu)"
+
+  - id: gps_rond_point
+    texte: "Au rond-point du tapis, prenez la troisième sortie. Ou tournez en rond, c'est votre choix."
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: gps
+    quand: "Pendant le ménage (thème GPS perdu)"
+
+  - id: gps_encore_cuisine
+    texte: "Vous êtes arrivée à destination. Ah non, c'est encore la cuisine."
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: gps
+    quand: "Pendant le ménage (thème GPS perdu)"
+
+  - id: gps_sous_le_lit
+    texte: "Vous entrez dans une zone non cartographiée : sous le lit. Bonne chance."
+    voix: "fr-FR-DeniseNeural"
+    effet: aucun
+    vitesse: "+0%"
+    hauteur: "+0Hz"
+    theme: gps
+    quand: "Pendant le ménage (thème GPS perdu)"
+
+  - id: quiz_cent_mille
+    texte: "Pour cent mille points : combien de miettes sous le canapé ? Réponse : beaucoup trop."
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+6%"
+    hauteur: "+0Hz"
+    theme: quiz
+    quand: "Pendant le ménage (thème Quiz télé)"
+
+  - id: quiz_public
+    texte: "Vous demandez l'avis du public ? Le chat a voté : il s'en fiche."
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+6%"
+    hauteur: "+0Hz"
+    theme: quiz
+    quand: "Pendant le ménage (thème Quiz télé)"
+
+  - id: quiz_buzzer
+    texte: "Mauvaise réponse ! La chaussette ne va pas dans le bac à poussière !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+6%"
+    hauteur: "+0Hz"
+    theme: quiz
+    quand: "Pendant le ménage (thème Quiz télé)"
+
+  - id: quiz_suspense
+    texte: "La réponse dans un instant, après une petite pub pour le balai. Non, je plaisante."
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+6%"
+    hauteur: "+0Hz"
+    theme: quiz
+    quand: "Pendant le ménage (thème Quiz télé)"
+
+  - id: quiz_championne
+    texte: "Et notre championne enchaîne une dixième victoire contre la poussière !"
+    voix: "fr-FR-RemyMultilingualNeural"
+    effet: annonceur
+    vitesse: "+6%"
+    hauteur: "+0Hz"
+    theme: quiz
+    quand: "Pendant le ménage (thème Quiz télé)"

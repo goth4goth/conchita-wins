@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 1.11.0 (2026-12-27)
+- **40 sons fun en plus**, 5 par thème : mortal_kombat (« Crumb combo! Twelve hits! », « Sock alert! »…), foot (penalty de la chaussette, poteau du pied de chaise…), avion (« attachez vos chaussons »…), nasa (« contact établi avec une forme de vie : c'est un vieux bonbon »…), documentaire (la migration des miettes…), agent_secret (« ce message s'autodétruira… comme la poussière »…), gps (« radar à chaussettes »…), quiz (« le chat a voté : il s'en fiche »…). Ils passent dans les petites phrases toutes les 3 min et, depuis la 1.9.0, au hasard à chaque événement.
+- Les sons existants ne changent pas. Livi, classique et les thèmes en pause (créole, baraki) ne sont pas touchés (testé). Au plus 12 phrases par thème, pour que la mémoire anti-répétition fasse passer toutes les phrases avant d'en répéter une.
+- Voix gratuites edge-tts, même voix et même effet que les autres sons du thème, diction vérifiée par transcription automatique.
+
 ## 1.10.0 (2026-12-27)
 - **L'Ethernet reste au PC, Home Assistant marche à côté.** Le commutateur `HA Câble` (1.3.0 à 1.9.0) réservait la carte Ethernet à Home Assistant, et la tâche planifiée le recréait toutes les 2 min : Windows affichait « Ethernet limité ». Il est retiré et n'est plus jamais créé. Home Assistant passe par le Default Switch (NAT), donc par la connexion du PC.
 - Nouveau **`6_ethernet_et_home_assistant.bat`** : retire `HA Câble`, rend la carte à Windows, vérifie Home Assistant, puis affiche un bilan complet (route Internet, plantages de la carte Ethernet, Valorant, accès téléphone) dans `outils/ethernet_et_ha.log`. Valorant ouvert : bilan seulement, rien n'est modifié.
