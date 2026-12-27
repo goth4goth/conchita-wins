@@ -217,6 +217,16 @@ function Entretenir-Reseau {
     Poser-Redirection $cible
 }
 
+# Adresse à ouvrir sur ce PC : la première qui répond vraiment (le fichier d'adresse peut être périmé).
+function Url-Sur-PC($cible) {
+    $ip, $port = $cible -split '/'
+    $suffixe = if ($port -eq '80') { '' } else { ":$port" }
+    $url = @("http://$NomHA$suffixe", "http://homeassistant.local$suffixe") | Where-Object { Est-HomeAssistant "$_/" } | Select-Object -First 1
+    if (-not $url) { $url = "http://$ip$suffixe" }
+    Set-Content -Path $Adresse -Value $url -Encoding UTF8
+    return $url
+}
+
 function Bilan {
     Etape "BILAN ($(Get-Date))"
     Lister-Cartes
@@ -239,7 +249,8 @@ function Bilan {
     $ipPC = if ($route) { @(Get-NetIPAddress -InterfaceIndex $route.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object { $_.IPAddress })[0] }
     $urlTel = "http://${ipPC}:$PortPC"
     $telOK = [bool]($ipPC -and (Est-HomeAssistant "$urlTel/"))
-    if (-not $telOK) { $pb += "l'accès par $urlTel ne répond pas" }
+    if (-not $telOK) { $pb += "l'accès depuis le téléphone ($urlTel) ne répond pas$(if ((Valorant-Ouvert) -and -not (Redirection-Actuelle)) { ' : pas encore installé, ferme Valorant puis relance ce fichier' })" }
+    if ("$($t.State)" -eq 'Disabled') { $pb += "la tâche qui suit l'adresse de Home Assistant est désactivée : ferme Valorant puis relance ce fichier" }
 
     $debut = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
     $jeu = Get-Process -Name 'VALORANT-Win64-Shipping' -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -255,7 +266,7 @@ function Bilan {
 
     Etape "RÉSULTAT"
     if ($parCable) { Ok "Ton PC utilise l'Ethernet ('$($cable.Name)', $($cable.LinkSpeed), $ipPC)" }
-    if ($cible) { $urlPC = if (Test-Path $Adresse) { (Get-Content $Adresse -TotalCount 1) } else { "http://$cible" -replace '/80$', '' -replace '/8123$', ':8123' }; Ok "Home Assistant marche en même temps, sur ce PC : $urlPC" }
+    if ($cible) { $urlPC = Url-Sur-PC $cible; Ok "Home Assistant marche en même temps, sur ce PC : $urlPC" }
     if ($telOK) { Ok "Depuis le téléphone (Wi-Fi de la maison) : $urlTel" }
     foreach ($x in $pb) { Write-Host "  !!  $x" -ForegroundColor Red }
     if ($recents.Count -gt 0) { Write-Host "  !!  La carte Ethernet a planté $($recents.Count) fois depuis (dernier : $($recents[0].TimeCreated)). Home Assistant ne l'utilise plus : le pilote Realtek est à revoir." -ForegroundColor Red }

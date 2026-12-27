@@ -70,7 +70,7 @@ function global:Invoke-WebRequest { param($Uri, [switch]$UseBasicParsing, $Timeo
     if ($ok) { [pscustomobject]@{ StatusCode = 200; Content = '<title>Home Assistant</title>' } } else { throw 'pas de réponse' } }
 function global:Get-CimInstance { [pscustomobject]@{ LastBootUpTime = [datetime]'2026-12-27T09:00:00' } }
 function global:Get-WinEvent { param($FilterHashtable, $MaxEvents) if ($FilterHashtable.Id -contains 10400) { for ($i = 0; $i -lt $global:E.Crash; $i++) { [pscustomobject]@{ TimeCreated = $global:Horloge.AddMinutes(-1); Message = 'Realtek PCIe GbE' } } } }
-function global:Get-ScheduledTask { [pscustomobject]@{ State = 'Ready'; Actions = @([pscustomobject]@{ Arguments = 'x' }) } }
+function global:Get-ScheduledTask { [pscustomobject]@{ State = $(if ($global:E.Tache -eq 'arretee') { 'Disabled' } else { 'Ready' }); Actions = @([pscustomobject]@{ Arguments = 'x' }) } }
 function global:Stop-ScheduledTask { Note 'tache-stop' }
 function global:New-ScheduledTaskAction { param($Execute, $Argument) $Argument }
 function global:New-ScheduledTaskTrigger { param([switch]$Once, $At, $RepetitionInterval, [switch]$AtStartup) [pscustomobject]@{ Repetition = $null; Delay = $null } }
@@ -87,6 +87,7 @@ $copie = Join-Path $tmp 'installer.ps1'
 [IO.File]::WriteAllText($copie, $code)
 function Jouer($options) {
     Remove-Item (Join-Path $tmp '*.txt') -ErrorAction SilentlyContinue
+    Set-Content (Join-Path $tmp 'home_assistant_adresse.txt') 'http://homeassistant.local:8123'   # adresse périmée
     $global:Sortie = (& $copie @options *>&1 | Out-String)
     if ($env:VOIR) { Write-Host $global:Sortie }
     $global:A = $global:E.Actions -join ' '
@@ -110,6 +111,9 @@ try {
     Verif 'Valorant ouvert : bilan seulement' $A 'journal:ethernet_et_ha.log'
     Nouveau @{ Valorant = $true; Sw = @('Default Switch'); VMSw = 'Default Switch'; IPv4 = $true; Vms = $false; Proxy = '172.26.80.9/80' }; Jouer $R
     Verif 'Valorant sans plantage : réglé' ($Sortie -match "c'est réglé") True
+    Verif 'bilan : adresse du PC qui répond vraiment' ($Sortie -match 'sur ce PC : http://172\.26\.80\.9\s') True
+    Nouveau @{ Valorant = $true; Sw = @('Default Switch'); VMSw = 'Default Switch'; IPv4 = $true; Vms = $false; Tache = 'arretee' }; Jouer $R
+    Verif 'Valorant ouvert, rien d''installé : dit quoi faire, ne modifie rien' (($Sortie -match 'pas encore installé') -and ($Sortie -match 'est désactivée') -and $A -eq 'journal:ethernet_et_ha.log') True
     $E.Crash = 3; Jouer $R
     Verif 'Valorant avec plantages : signalé' ($Sortie -match 'a planté 3 fois') True
 
